@@ -2,6 +2,12 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-11-29 – Sicherere Synchronisierung von Plan und Einstellungen, Updates nach dem Training, automatische Tests
+- **Synchronisierung (A9):** Plan und Einstellungen werden jetzt einzeln zusammengeführt. Bisher gewann beim Zusammenführen die insgesamt neuere Seite alles – wer z. B. am Laptop den Plan änderte und danach am Handy (offline) ein Training eintrug, verlor die Plan-Änderung. Jetzt merkt sich die App, wann Plan bzw. Einstellungen zuletzt wirklich geändert wurden (neues Feld `st` im Datenobjekt), und übernimmt jeweils den neuesten Stand. Ältere Daten ohne dieses Feld verhalten sich wie bisher
+- **Updates (A3, ohne neuen Hinweis):** Kommt eine neue App-Version, während ein Training eingetragen wird, wartete das Update bisher bis zum nächsten Öffnen. Jetzt wird es eingespielt, sobald das Training gespeichert (oder verworfen) ist und die App in den Hintergrund geht – nie mitten im Eintragen
+- **Automatische Tests (A2):** `node tests/run.cjs` startet die App in headless Chromium (ohne Login) und prüft: alte Daten laden, Zusammenführen, Training eintragen/speichern, Synchronisierung mit simuliertem Server, alle Seiten ohne JS-Fehler (24 Prüfungen)
+- Service-Worker-Cache auf gymlog-v29
+
 ## 2026-11-28 – Grundübungen bei eigenen Übungen, Sync-Fehler sichtbar
 - Neue eigene Übung im Plan kann als „Grundübung (schwer, mehrgelenkig)“ markiert werden: Steigerungs-Vorschlag +2,5 kg statt +1 kg und Pausen-Timer mit der langen Pause (A7). Bestehende eigene Übungen bleiben unverändert (Isolation)
 - Schlägt die Synchronisierung fehl, steht im Konto-Bereich „Synchronisierung fehlgeschlagen“ mit Uhrzeit und Grund (z. B. keine Verbindung, Anmeldung abgelaufen); die App versucht es automatisch erneut (15 s, 30 s, 1 min … höchstens alle 5 min) statt erst beim nächsten Öffnen (A4)
