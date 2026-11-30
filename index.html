@@ -233,6 +233,12 @@ const SECS=['settings','plan'];
 const norm=s=>{if(!s||!s.plan)s=clone(DEF);s.settings={...DEF.settings,...s.settings};s.custom=s.custom||{};s.workouts=s.workouts||[];s.deleted=s.deleted||[];s.water=s.water||{};s.mig=s.mig||{};
  /* Zeitstempel je Bereich (Einstellungen/Plan) für die Synchronisierung; ältere Daten: Stand = updated */
  if(!s.st||typeof s.st!=='object')s.st={};for(const k of SECS)if(typeof s.st[k]!=='number')s.st[k]=s.updated||0;
+ /* Robustheit: fehlende Plan-Tage oder kaputte Einträge (z. B. aus einer fremden Datei) dürfen die App nicht lahmlegen */
+ if(typeof s.plan!=='object'||Array.isArray(s.plan))s.plan=clone(DEF.plan);for(const t of ORDER)if(!Array.isArray(s.plan[t]))s.plan[t]=clone(DEF.plan[t]);
+ for(const t of ORDER)s.plan[t]=s.plan[t].filter(r=>Array.isArray(r)&&typeof r[0]==='string');
+ if(!Array.isArray(s.settings.days))s.settings.days=[...DEF.settings.days];if(!Array.isArray(s.workouts))s.workouts=[];if(!Array.isArray(s.deleted))s.deleted=[];
+ if(typeof s.custom!=='object'||Array.isArray(s.custom))s.custom={};if(typeof s.water!=='object'||Array.isArray(s.water))s.water={};
+ s.workouts=s.workouts.filter(w=>w&&typeof w==='object');for(const w of s.workouts)if(!Array.isArray(w.sets))w.sets=[];
  if(!s.mig.klimm){for(const t of Object.keys(s.plan))s.plan[t]=s.plan[t].map(r=>r[0]==='lat'?['klimm',r[1],r[2]]:r);s.mig.klimm=1}
  return s};
 function load(){let b=null;try{b=JSON.parse(localStorage.getItem(LS))}catch(e){}return norm(b)}
@@ -421,6 +427,9 @@ $('#train').addEventListener('click',ev=>{const b=ev.target.closest('button');if
   if(!sets.length){trainMsg='Trag mindestens einen Satz mit Wiederholungen ein.';break}
   {const bad=D.ex.find(e=>e.sets.some(x=>num(x.r)>0&&(num(x.r)>200||num(x.w)>1000||(!isBW(e.id)&&num(x.w)<0))));
    if(bad){trainMsg=`Bitte Werte bei „${exName(bad.id)}“ prüfen – Gewicht oder Wiederholungen sehen nach Tippfehler aus.`;break}}
+  /* Gewicht vergessen: das graue Feld zeigt nur das Gewicht vom letzten Mal an, leer würde als 0 kg gespeichert */
+  {let miss=null;for(const e of D.ex){if(isBW(e.id))continue;const l=lastSets(e.id);if(l&&l.s.every(x=>num(x.w)===0))continue;const j=e.sets.findIndex(x=>num(x.r)>0&&String(x.w).trim()==='');if(j>=0){miss=[e,j];break}}
+   if(miss){trainMsg=`Bei „${exName(miss[0].id)}“ fehlt in Satz ${miss[1]+1} das Gewicht – bitte eintragen (0 = ohne Gewicht).${lastSets(miss[0].id)?' Das graue Feld zeigt nur das Gewicht vom letzten Mal.':''}`;break}}
   if(D.date&&D.date>iso(new Date())){trainMsg='Das Datum liegt in der Zukunft – bitte oben korrigieren.';break}
   S.workouts.push({id:Date.now().toString(36),date:D.date||iso(new Date()),type:D.type,sets,note:D.note.trim()});
   D=mkDraft(nextType());saveDraft();R=null;saveRest();rRest();save();location.hash='#uebersicht';renderAll();return}}
@@ -778,7 +787,9 @@ renderAll();
 $('#bkExp').onclick=()=>{download(`gymlog-backup-${iso(new Date())}.json`,JSON.stringify(S,null,1),'application/json');$('#bkMsg').innerHTML='<div class="msg">Backup geladen.</div>'};
 let pendingImport=null;
 $('#bkFile').onchange=async ev=>{const f=ev.target.files[0];if(!f)return;ev.target.value='';const m=$('#bkMsg');
- try{const d=JSON.parse(await f.text());if(!d.plan||!Array.isArray(d.workouts))throw 0;pendingImport=d;
+ try{const d=JSON.parse(await f.text());if(!d||!d.plan||typeof d.plan!=='object'||!Array.isArray(d.workouts))throw 0;
+  /* jedes Training braucht ID, Datum (JJJJ-MM-TT), Typ und Sätze – sonst lieber ablehnen als die App mit kaputten Daten zu füllen */
+  if(!d.workouts.every(w=>w&&typeof w.id==='string'&&/^\d{4}-\d\d-\d\d$/.test(w.date)&&ORDER.includes(w.type)&&Array.isArray(w.sets)))throw 0;pendingImport=d;
   m.innerHTML=`<div class="msg">Backup mit ${d.workouts.length} Trainings gefunden. Es ersetzt die aktuellen Daten (${S.workouts.length} Trainings). <button class="sm pri" id="bkOk">Ersetzen</button> <button class="sm ghost" id="bkNo">Abbrechen</button></div>`}
  catch(e){m.innerHTML='<div class="msg">Das ist keine gültige Gymlog-Backup-Datei.</div>'}};
 $('#bkMsg').addEventListener('click',ev=>{if(ev.target.id==='bkOk'&&pendingImport){S=norm(pendingImport);pendingImport=null;save();renderAll();$('#bkMsg').innerHTML='<div class="msg">Backup eingespielt ✓</div>'}else if(ev.target.id==='bkNo'){pendingImport=null;$('#bkMsg').innerHTML=''}});

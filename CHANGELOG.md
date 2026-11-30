@@ -2,6 +2,13 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-11-30 – Schutz vor „0 kg“-Sätzen, robustere Daten, mehr Tests
+- **Gewicht vergessen:** Das graue Feld im Training zeigt nur das Gewicht vom letzten Mal – wer dort nichts eintippt und nur die Wiederholungen einträgt, speicherte bisher still 0 kg. Das verfälschte Steigerungs-Vorschlag, „Letztes Mal“, Fortschritts-Diagramm und Statistik. Jetzt hält „Training speichern“ an und sagt, bei welcher Übung in welchem Satz das Gewicht fehlt (0 = ohne Gewicht bleibt möglich). Ausnahmen: Körpergewichtsübungen (leer = kein Zusatzgewicht) und eigene Übungen, die bisher immer mit 0 kg eingetragen wurden
+- **Robustheit:** Fehlen im gespeicherten Datenobjekt Teile (z. B. ein Plan-Tag) oder sind Einträge kaputt, ergänzt die App Standardwerte statt beim Start abzustürzen – vorhandene Trainings bleiben erhalten
+- **Backup einspielen** prüft die Datei genauer (jedes Training braucht ID, Datum, Typ und Sätze) und lehnt fremde/kaputte Dateien ab, bevor sie etwas ersetzen
+- **Tests (A2):** jetzt 33 Prüfungen, neu: Backup herunterladen/einspielen, ungültige Backup-Datei, kaputte Daten, fehlendes Gewicht
+- Service-Worker-Cache auf gymlog-v30
+
 ## 2026-11-29 – Sicherere Synchronisierung von Plan und Einstellungen, Updates nach dem Training, automatische Tests
 - **Synchronisierung (A9):** Plan und Einstellungen werden jetzt einzeln zusammengeführt. Bisher gewann beim Zusammenführen die insgesamt neuere Seite alles – wer z. B. am Laptop den Plan änderte und danach am Handy (offline) ein Training eintrug, verlor die Plan-Änderung. Jetzt merkt sich die App, wann Plan bzw. Einstellungen zuletzt wirklich geändert wurden (neues Feld `st` im Datenobjekt), und übernimmt jeweils den neuesten Stand. Ältere Daten ohne dieses Feld verhalten sich wie bisher
 - **Updates (A3, ohne neuen Hinweis):** Kommt eine neue App-Version, während ein Training eingetragen wird, wartete das Update bisher bis zum nächsten Öffnen. Jetzt wird es eingespielt, sobald das Training gespeichert (oder verworfen) ist und die App in den Hintergrund geht – nie mitten im Eintragen

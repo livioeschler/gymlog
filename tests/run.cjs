@@ -16,6 +16,7 @@ const server = http.createServer((req, res) => {
 });
 
 let fails = 0, passes = 0;
+const clone2 = o => JSON.parse(JSON.stringify(o));
 const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) } else { fails++; console.log('  ✗ ' + name) } };
 
 (async () => {
@@ -24,7 +25,7 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
   const browser = await chromium.launch();
   const errors = [];
   const newPage = async (state) => {
-    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    const ctx = await browser.newContext({ serviceWorkers: 'block', acceptDownloads: true });
     if (state) await ctx.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('gymlog-state', s); sessionStorage.setItem('seeded', '1') } }, JSON.stringify(state));
     const page = await ctx.newPage();
     page.on('pageerror', e => errors.push(e.message));
@@ -125,6 +126,60 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     ok(r.n === 2 && r.rn === 2, 'Trainings beider Geräte vorhanden');
     ok(r.up >= 1 && r.dirty === null, 'hochgeladen, nichts mehr offen');
     await ctx.close();
+  }
+
+  console.log('Gewicht vergessen');
+  {
+    const hist = { updated: 1000, settings: {}, plan: { push: [['bank', 2, '6–8']], pull: [['klimm', 1, '6–10']], legs: [['squat', 1, '6–8']] }, custom: {}, mig: { klimm: 1 },
+      workouts: [{ id: 'h1', date: '2026-11-01', type: 'legs', sets: [{ ex: 'squat', w: 100, r: 8 }] }] };
+    const g = await newPage(hist);
+    await g.evaluate(() => { location.hash = '#training' }); await g.waitForTimeout(200);
+    ok(await g.evaluate(() => D.type === 'push'), 'nächster Tag ist Push');
+    await g.fill('#train input[data-i="0"][data-j="0"][data-f="w"]', '60');
+    await g.fill('#train input[data-i="0"][data-j="0"][data-f="r"]', '8');
+    await g.fill('#train input[data-i="0"][data-j="1"][data-f="r"]', '8');
+    await g.click('#train button[data-act="save"]'); await g.waitForTimeout(150);
+    const blk = await g.evaluate(() => ({ n: S.workouts.length, msg: document.querySelector('#train .msg')?.textContent || '' }));
+    ok(blk.n === 1 && /Satz 2 das Gewicht/.test(blk.msg), 'Satz ohne Gewicht wird nicht als 0 kg gespeichert, Hinweis erscheint');
+    await g.fill('#train input[data-i="0"][data-j="1"][data-f="w"]', '60');
+    await g.click('#train button[data-act="save"]'); await g.waitForTimeout(150);
+    ok(await g.evaluate(() => S.workouts.length === 2 && S.workouts[1].sets.every(x => x.w === 60)), 'mit Gewicht wird gespeichert');
+    // Körpergewichtsübung: leer = ohne Zusatzgewicht, weiterhin erlaubt
+    await g.evaluate(() => { D = mkDraft('pull'); saveDraft(); location.hash = '#training' }); await g.waitForTimeout(150);
+    await g.fill('#train input[data-i="0"][data-j="0"][data-f="r"]', '8');
+    await g.click('#train button[data-act="save"]'); await g.waitForTimeout(150);
+    ok(await g.evaluate(() => S.workouts.length === 3), 'Klimmzüge ohne Zusatzgewicht weiterhin speicherbar');
+    await g.context().close();
+  }
+
+  console.log('Kaputte Daten legen die App nicht lahm');
+  {
+    const broken = { updated: 5, settings: { days: 'x' }, plan: { push: [['bank', 3, '6–8'], null] }, custom: {}, workouts: [{ id: 'b1', date: '2026-11-03', type: 'push' }, null] };
+    const b = await newPage(broken);
+    const r = await b.evaluate(() => ({ legs: Array.isArray(S.plan.legs) && S.plan.legs.length > 0, push: S.plan.push.length, n: S.workouts.length, sets: Array.isArray(S.workouts[0].sets), days: Array.isArray(S.settings.days) }));
+    ok(r.legs && r.push === 1 && r.n === 1 && r.sets && r.days, 'fehlende Teile ergänzt, vorhandenes Training bleibt');
+    for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan']) { await b.evaluate(h => { location.hash = '#' + h }, h); await b.waitForTimeout(100) }
+    await b.context().close();
+  }
+
+  console.log('Backup herunterladen und einspielen');
+  {
+    const k = await newPage({ updated: 10, settings: { weight: 81 }, plan: { push: [['bank', 3, '6–8']], pull: [], legs: [] }, custom: {}, mig: { klimm: 1 }, workouts: [{ id: 'k1', date: '2026-11-04', type: 'push', sets: [{ ex: 'bank', w: 70, r: 8 }] }] });
+    await k.evaluate(() => { location.hash = '#verlauf' }); await k.waitForTimeout(150);
+    const [dl] = await Promise.all([k.waitForEvent('download'), k.click('#bkExp')]);
+    const exp = JSON.parse(fs.readFileSync(await dl.path(), 'utf8'));
+    ok(exp.settings.weight === 81 && exp.workouts.length === 1 && exp.workouts[0].sets[0].w === 70, 'Backup enthält Einstellungen und Trainings');
+    await k.setInputFiles('#bkFile', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"plan":{},"workouts":[{"id":"z"}]}') });
+    await k.waitForTimeout(150);
+    ok(await k.evaluate(() => /keine gültige/.test(document.querySelector('#bkMsg').textContent) && S.workouts.length === 1), 'ungültige Datei wird abgelehnt, Daten unverändert');
+    const imp = clone2(exp); imp.workouts.push({ id: 'k2', date: '2026-11-06', type: 'pull', sets: [{ ex: 'klimm', w: 81, x: 0, bw: 1, r: 6 }] }); imp.settings.weight = 79;
+    await k.setInputFiles('#bkFile', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(imp)) });
+    await k.waitForTimeout(150);
+    ok(await k.evaluate(() => !!document.querySelector('#bkOk')), 'gültiges Backup wird erkannt, Rückfrage erscheint');
+    await k.click('#bkOk'); await k.waitForTimeout(150);
+    const ri = await k.evaluate(() => ({ n: S.workouts.length, w: S.settings.weight, ls: JSON.parse(localStorage.getItem('gymlog-state')).workouts.length }));
+    ok(ri.n === 2 && ri.w === 79 && ri.ls === 2, 'Backup eingespielt und gespeichert');
+    await k.context().close();
   }
 
   console.log('Alle Seiten rendern');
