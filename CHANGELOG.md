@@ -2,6 +2,13 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-01 – Neuer Name „Forge“ und Logo mit Tyr-Rune (B11, freigegeben)
+- App heißt jetzt **Forge**: Kopfzeile, Menü, Fenstertitel, Name beim Installieren (manifest), Test-Mitteilung, Backup-Dateiname (`forge-backup-DATUM.json`)
+- Neues App-Icon: Tyr-Rune ᛏ in Schiefergrau auf hellem Nebel-Grund (icon-192/512, apple-touch-icon); bleibt im sicheren Bereich für runde/abgerundete Icons auf Android
+- Bewusst **nicht** umbenannt, damit nichts verloren geht: Gerätespeicher (`gymlog-state` usw.), Supabase-Tabelle `gymlog_state`, Repository/Adresse, Cache-Name. Alte Backup-Dateien lassen sich weiterhin einspielen
+- Edge Function `water-reminder`: Mitteilungs-Titel „Forge“ statt „Gymlog“ – wird erst nach erneutem Deploy wirksam (optional)
+- Service-Worker-Cache auf gymlog-v32
+
 ## 2026-12-01 – Steigerungs-Vorschlag trotz Aufwärmsätzen
 - **Steigerungs-Vorschlag (A13):** Bisher mussten *alle* eingetragenen Sätze das obere Ende des Wdh.-Bereichs erreichen. Wer z. B. beim Bankdrücken einen Aufwärmsatz mit 60 kg × 5 mit eingetragen hatte, bekam nie „→ heute 82,5 kg probieren“, obwohl alle Arbeitssätze geschafft waren. Jetzt zählen nur die schwersten Sätze – so viele, wie im Plan stehen (z. B. 4). Leichtere Aufwärm- oder Zusatzsätze werden ignoriert. Vorsichtig bleibt es bei gleich schweren Sätzen: Ist einer davon unter dem Ziel, gibt es keinen Vorschlag. Gilt im Training („Letztes Mal“) und auf der Übersicht („Zuletzt:“), auch für Klimmzüge/Dips mit Zusatzgewicht
 - **Tests (A2):** 8 neue Prüfungen für den Steigerungs-Vorschlag (Aufwärmsätze, Zusatzsätze, verfehlter Satz, zu wenige Sätze, Isolation +1 kg, Körpergewicht), jetzt 41 insgesamt

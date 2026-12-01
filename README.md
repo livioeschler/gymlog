@@ -1,4 +1,6 @@
-# Gymlog
+# Forge (früher Gymlog)
+
+Logo: Tyr-Rune ᛏ im Farbschema „Nebel“. Interne Namen (Repository, Tabelle `gymlog_state`, Gerätespeicher `gymlog-*`, Cache `gymlog-vN`) bleiben bewusst unverändert, damit keine Daten verloren gehen.
 
 Persönliche Trainings-App (PWA) für einen Push/Pull/Legs-Split:
 

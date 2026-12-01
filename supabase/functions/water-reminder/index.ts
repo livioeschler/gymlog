@@ -1,4 +1,4 @@
-// Supabase Edge Function: water-reminder (verschickt alle Gymlog-Erinnerungen)
+// Supabase Edge Function: water-reminder (verschickt alle Forge-Erinnerungen, früher Gymlog)
 // Wird jede Minute per pg_cron aufgerufen und prüft für jedes Konto,
 // welche Erinnerungen genau jetzt fällig sind (Zeitzone Europe/Berlin).
 //
@@ -105,7 +105,7 @@ function remindersFor(data: Any, now: ReturnType<typeof berlinNow>): Msg[] {
   }
   for (const c of r.custom ?? []) {
     if ((c.days ?? []).includes(now.dow) && due(toMin(c.time))) {
-      out.push({ tag: "c" + c.id, title: "Gymlog", body: String(c.text ?? "").slice(0, 120), url: "./#uebersicht" });
+      out.push({ tag: "c" + c.id, title: "Forge", body: String(c.text ?? "").slice(0, 120), url: "./#uebersicht" });
     }
   }
   return out;
@@ -155,7 +155,7 @@ Deno.serve(async (req) => {
   const tags: string[] = [];
   for (const st of states ?? []) {
     const msgs = test
-      ? [{ tag: "test", title: "Test: Gymlog", body: "Push-Mitteilungen funktionieren ✓", url: "./#plan" }]
+      ? [{ tag: "test", title: "Test: Forge", body: "Push-Mitteilungen funktionieren ✓", url: "./#plan" }]
       : remindersFor(st.data, now);
     for (const m of msgs) {
       tags.push(m.tag);

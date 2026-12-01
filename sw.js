@@ -1,6 +1,6 @@
-// Gymlog Service Worker: macht die App offline nutzbar.
+// Forge (früher Gymlog) Service Worker: macht die App offline nutzbar.
 // Bei Änderungen an der App die Versionsnummer erhöhen.
-const CACHE = 'gymlog-v31';
+const CACHE = 'gymlog-v32';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './vendor/supabase.js'];
 
 self.addEventListener('install', e => {
@@ -36,7 +36,7 @@ self.addEventListener('fetch', e => {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Gymlog', {
+  e.waitUntil(self.registration.showNotification(d.title || 'Forge', {
     body: d.body || '', icon: 'icon-192.png', badge: 'icon-192.png',
     tag: d.tag || 'gymlog', renotify: true, data: { url: d.url || './#essen' }
   }));
