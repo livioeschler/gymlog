@@ -37,6 +37,8 @@ Regeln für die täglichen Durchläufe:
 
 - [ ] B10 Gewicht aus letztem Mal übernehmen: In jeder Übung neben „+ Satz“ ein kleiner Knopf „Wie letztes Mal“, der die grauen Vorschlagswerte (Gewicht) in alle leeren Gewichtsfelder schreibt – spart Tippen und verhindert vergessene Gewichte.
 
+- [ ] B11 Neuer Name + neues Logo (Wunsch von Livio, 2026-12-01 – „nicht Gymlog“): In einer Zusammenfassung 4–6 Namensvorschläge (kurz, deutsch/englisch, passend zu Krafttraining + Laufen + Ernährung) und 2–3 Logo-Skizzen im Farbschema „Nebel“ zeigen. Erst nach Livios Wahl umsetzen: App-Name im Kopf/Menü, <title>, manifest (name/short_name), Icons (192/512/apple-touch), Mitteilungs-Titel, README. Hinweis an Livio: Icon/Name auf dem Home-Bildschirm aktualisiert sich evtl. erst nach Neu-Hinzufügen.
+
 ## Später – niedrige Priorität (Prio 5, NICHT selbst umsetzen)
 Diese Punkte erst angehen, wenn alle A-Punkte erledigt und alle B-Vorschläge umgesetzt oder von Livio abgelehnt sind.
 Dann NICHT umsetzen, sondern Livio in der Zusammenfassung einmal fragen, ob er sie jetzt möchte (Wunsch vom 2026-11-27).
