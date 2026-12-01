@@ -2,6 +2,11 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-01 – Steigerungs-Vorschlag trotz Aufwärmsätzen
+- **Steigerungs-Vorschlag (A13):** Bisher mussten *alle* eingetragenen Sätze das obere Ende des Wdh.-Bereichs erreichen. Wer z. B. beim Bankdrücken einen Aufwärmsatz mit 60 kg × 5 mit eingetragen hatte, bekam nie „→ heute 82,5 kg probieren“, obwohl alle Arbeitssätze geschafft waren. Jetzt zählen nur die schwersten Sätze – so viele, wie im Plan stehen (z. B. 4). Leichtere Aufwärm- oder Zusatzsätze werden ignoriert. Vorsichtig bleibt es bei gleich schweren Sätzen: Ist einer davon unter dem Ziel, gibt es keinen Vorschlag. Gilt im Training („Letztes Mal“) und auf der Übersicht („Zuletzt:“), auch für Klimmzüge/Dips mit Zusatzgewicht
+- **Tests (A2):** 8 neue Prüfungen für den Steigerungs-Vorschlag (Aufwärmsätze, Zusatzsätze, verfehlter Satz, zu wenige Sätze, Isolation +1 kg, Körpergewicht), jetzt 41 insgesamt
+- Service-Worker-Cache auf gymlog-v31
+
 ## 2026-11-30 – Schutz vor „0 kg“-Sätzen, robustere Daten, mehr Tests
 - **Gewicht vergessen:** Das graue Feld im Training zeigt nur das Gewicht vom letzten Mal – wer dort nichts eintippt und nur die Wiederholungen einträgt, speicherte bisher still 0 kg. Das verfälschte Steigerungs-Vorschlag, „Letztes Mal“, Fortschritts-Diagramm und Statistik. Jetzt hält „Training speichern“ an und sagt, bei welcher Übung in welchem Satz das Gewicht fehlt (0 = ohne Gewicht bleibt möglich). Ausnahmen: Körpergewichtsübungen (leer = kein Zusatzgewicht) und eigene Übungen, die bisher immer mit 0 kg eingetragen wurden
 - **Robustheit:** Fehlen im gespeicherten Datenobjekt Teile (z. B. ein Plan-Tag) oder sind Einträge kaputt, ergänzt die App Standardwerte statt beim Start abzustürzen – vorhandene Trainings bleiben erhalten

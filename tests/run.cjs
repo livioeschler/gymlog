@@ -182,6 +182,30 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await k.context().close();
   }
 
+  console.log('Steigerungs-Vorschlag (A13)');
+  const nk = await page.evaluate(() => {
+    const L = s => ({ date: '2026-11-20', s }), W = (w, r) => ({ ex: 'bank', w, r }), K = (x, r) => ({ ex: 'klimm', bw: 1, x, r });
+    const work = [W(80, 8), W(80, 8), W(80, 8), W(80, 8)];
+    return {
+      plain: nextKg('bank', L(work), 'push'),
+      warm: nextKg('bank', L([W(40, 5), W(60, 3), ...work]), 'push'),
+      backoff: nextKg('bank', L([...work, W(60, 6)]), 'push'),
+      miss: nextKg('bank', L([W(40, 5), W(80, 8), W(80, 8), W(80, 7), W(80, 8)]), 'push'),
+      tie: nextKg('bank', L([...work, W(80, 5)]), 'push'),
+      few: nextKg('bank', L([W(40, 5), W(80, 8), W(80, 8), W(80, 8)]), 'push'),
+      iso: nextKg('seit', L([{ ex: 'seit', w: 4, r: 8 }, ...[1, 2, 3, 4].map(() => ({ ex: 'seit', w: 10, r: 15 }))]), 'push'),
+      bw: nextKg('klimm', L([K(0, 5), K(10, 10), K(10, 10), K(10, 10), K(10, 10)]), 'pull'),
+    };
+  });
+  ok(nk.plain && nk.plain.w === 82.5, 'alle Sätze geschafft → +2,5 kg');
+  ok(nk.warm && nk.warm.w === 82.5, 'eingetragene Aufwärmsätze verhindern den Vorschlag nicht mehr');
+  ok(nk.backoff && nk.backoff.w === 82.5, 'leichterer Zusatzsatz am Ende stört nicht');
+  ok(nk.miss === null, 'ein Arbeitssatz unter dem Ziel → kein Vorschlag');
+  ok(nk.tie === null, 'gleich schwerer Zusatzsatz mit weniger Wdh. → vorsichtig kein Vorschlag');
+  ok(nk.few === null, 'weniger Arbeitssätze als geplant → kein Vorschlag');
+  ok(nk.iso && nk.iso.w === 11, 'Isolation +1 kg, Aufwärmsatz ignoriert');
+  ok(nk.bw && nk.bw.bw && nk.bw.x === 12.5, 'Körpergewicht: Zusatzgewicht +2,5 kg');
+
   console.log('Alle Seiten rendern');
   for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan', 'essen', 'laufen']) {
     await t.evaluate(h => { location.hash = '#' + h }, h); await t.waitForTimeout(120);

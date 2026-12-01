@@ -265,15 +265,18 @@ const nextType=()=>{const l=sorted()[0];return l?ORDER[(ORDER.indexOf(l.type)+1)
 function lastSets(id){for(const w of sorted()){const s=w.sets.filter(x=>x.ex===id&&num(x.r)>0);if(s.length)return{date:w.date,s}}return null}
 const kgStr=x=>x.bw?(num(x.x)>0?`KG+${fmt(x.x)}`:num(x.x)<0?`KG−${fmt(-x.x)}`:'KG'):fmt(x.w);
 const setStr=s=>s.map(x=>`${kgStr(x)}×${fmt(x.r)}`).join(' · ');
-/* Steigerungs-Vorschlag: letztes Mal in allen Sätzen das obere Ende des Wdh.-Bereichs geschafft → etwas mehr Gewicht */
+/* Steigerungs-Vorschlag: letztes Mal in den schwersten N Sätzen (N = geplante Sätze) das obere Ende des Wdh.-Bereichs geschafft → etwas mehr Gewicht.
+   Leichtere Zusatzsätze (z. B. eingetragene Aufwärmsätze) zählen nicht; bei gleichem Gewicht zählt zuerst der Satz mit weniger Wdh. (vorsichtig) */
 const BIG=new Set(['bank','schraeg','ohp','dips','lat','klimm','rud','krud','kreuz','squat','rdl','press','lunge','bss','hip']);
 const isBig=id=>BIG.has(id)||!!S.custom[id]?.big;
 function planRow(id,t){for(const k of [t,...ORDER]){const p=(S.plan[k]||[]).find(r=>r[0]===id);if(p)return p}return null}
 function nextKg(id,l,t){if(!l||!l.s.length)return null;const p=planRow(id,t);if(!p)return null;const m=String(p[2]).match(/\d+/g);if(!m)return null;
- const top=+m[m.length-1];if(!(top>0)||l.s.length<(+p[1]||1)||!l.s.every(x=>num(x.r)>=top))return null;
+ const top=+m[m.length-1],n=Math.max(1,Math.round(+p[1])||1);if(!(top>0)||l.s.length<n)return null;
+ const bw=isBW(id),val=x=>bw?num(x.x):num(x.w),s=[...l.s].sort((a,b)=>val(b)-val(a)||num(a.r)-num(b.r)).slice(0,n);
+ if(!s.every(x=>num(x.r)>=top))return null;
  const inc=isBig(id)?2.5:1;
- if(isBW(id)){if(!l.s.every(x=>x.bw))return null;return{bw:1,x:Math.max(...l.s.map(x=>num(x.x)))+inc}}
- const w=Math.max(...l.s.map(x=>num(x.w)));return w>0?{w:w+inc}:null}
+ if(bw){if(!s.every(x=>x.bw))return null;return{bw:1,x:val(s[0])+inc}}
+ const w=val(s[0]);return w>0?{w:w+inc}:null}
 /* Pausen-Timer: startet nach jedem eingetragenen Satz, läuft über absolute Endzeit (übersteht Neuladen/Hintergrund) */
 const LR='gymlog-rest';let R=null,rTick=null,aCtx=null;try{R=JSON.parse(localStorage.getItem(LR))}catch(e){}
 const mmss=sec=>`${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')}`;
