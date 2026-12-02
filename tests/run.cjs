@@ -206,6 +206,41 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
   ok(nk.iso && nk.iso.w === 11, 'Isolation +1 kg, Aufwärmsatz ignoriert');
   ok(nk.bw && nk.bw.bw && nk.bw.x === 12.5, 'Körpergewicht: Zusatzgewicht +2,5 kg');
 
+  console.log('Graue Vorschlagswerte (A14)');
+  {
+    const hs = await page.evaluate(() => {
+      const L = s => ({ date: '2026-11-20', s }), W = (w, r) => ({ ex: 'bank', w, r }), K = (x, r) => ({ ex: 'klimm', bw: 1, x, r });
+      const f = a => a.map(x => (x.bw ? 'K' + x.x : x.w) + 'x' + x.r).join(',');
+      return {
+        warm: f(hintSets('bank', L([W(40, 10), W(60, 5), W(80, 8), W(80, 8), W(80, 7), W(77.5, 8)]), 4)),
+        same: f(hintSets('bank', L([W(80, 8), W(80, 8), W(80, 7)]), 4)),
+        drop: f(hintSets('bank', L([W(80, 8), W(80, 8), W(80, 8), W(80, 7), W(60, 12)]), 4)),
+        bw: f(hintSets('klimm', L([K(0, 5), K(10, 8), K(10, 7)]), 2)),
+        none: hintSets('bank', null, 4).length,
+      };
+    });
+    ok(hs.warm === '80x8,80x8,80x7,77.5x8', 'Aufwärmsätze werden übersprungen, Reihenfolge bleibt');
+    ok(hs.same === '80x8,80x8,80x7', 'ohne Zusatzsätze unverändert');
+    ok(hs.drop === '80x8,80x8,80x8,80x7', 'leichterer Satz am Ende fällt weg');
+    ok(hs.bw === 'K10x8,K10x7' && hs.none === 0, 'Körpergewicht nach Zusatzgewicht, ohne Verlauf leer');
+    const v = await newPage({ updated: 10, settings: {}, plan: { push: [['bank', 2, '6–8']], pull: [['klimm', 1, '6–10']], legs: [['squat', 1, '6–8']] }, custom: {}, mig: { klimm: 1 },
+      workouts: [{ id: 'v0', date: '2026-11-01', type: 'legs', sets: [{ ex: 'squat', w: 100, r: 8 }] }, { id: 'v1', date: '2026-11-03', type: 'push', sets: [{ ex: 'bank', w: 40, r: 10 }, { ex: 'bank', w: 80, r: 8 }, { ex: 'bank', w: 80, r: 7 }] }] });
+    await v.evaluate(() => { D = mkDraft('push'); saveDraft(); location.hash = '#training'; rTraining() }); await v.waitForTimeout(150);
+    const ph = await v.evaluate(() => [...document.querySelectorAll('#train input[data-i="0"]')].map(x => x.placeholder).join(','));
+    ok(ph === '80,8,80,7', 'Satzzeilen zeigen die Arbeitssätze vom letzten Mal (' + ph + ')');
+    ok(await v.evaluate(() => /40×10 · 80×8 · 80×7/.test(document.querySelector('#train .last').textContent)), '„Letztes Mal“ zeigt weiterhin alle Sätze');
+    await v.context().close();
+  }
+
+  console.log('Statistik: Sätze pro Muskel');
+  {
+    const mu = await page.evaluate(() => {
+      const ws = [{ id: 'm1', date: '2026-11-20', type: 'push', sets: [{ ex: 'bank', w: 80, r: 8 }, { ex: 'bank', w: 80, r: 8 }, { ex: 'bank', w: 80, r: 0 }, { ex: 'seit', w: 10, r: 15 }] }];
+      return muscles(ws);
+    });
+    ok(mu.brust === 2 && mu.trizeps === 1 && mu.schultern === 2, 'Bankdrücken zählt Brust voll, Trizeps/Schultern halb; Satz ohne Wdh. zählt nicht');
+  }
+
   console.log('Alle Seiten rendern');
   for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan', 'essen', 'laufen']) {
     await t.evaluate(h => { location.hash = '#' + h }, h); await t.waitForTimeout(120);

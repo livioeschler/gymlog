@@ -2,6 +2,11 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-02 – Graue Vorschlagswerte zeigen die Arbeitssätze
+- **Vorschlagswerte im Training (A14):** Die grauen Werte in den Satzzeilen (Gewicht/Wdh. vom letzten Mal) nahmen bisher einfach die ersten Sätze. Wer z. B. beim Bankdrücken 40×10 · 60×5 · 4× 80×8 eingetragen hatte, sah 40, 60, 80, 80 – also Aufwärmgewichte als Vorlage. Jetzt zeigen die Satzzeilen die schwersten Sätze vom letzten Mal (so viele, wie Satzzeilen da sind) in ihrer ursprünglichen Reihenfolge: 80, 80, 80, 80. Ohne Aufwärm- oder Zusatzsätze bleibt alles wie bisher; die „Letztes Mal“-Zeile zeigt weiterhin alle Sätze. Gilt auch für Klimmzüge/Dips mit Zusatzgewicht
+- **Tests (A2):** 7 neue Prüfungen (Vorschlagswerte, Sätze pro Muskel in der Statistik), jetzt 48 insgesamt
+- Service-Worker-Cache auf gymlog-v33
+
 ## 2026-12-01 – Neuer Name „Forge“ und Logo mit Tyr-Rune (B11, freigegeben)
 - App heißt jetzt **Forge**: Kopfzeile, Menü, Fenstertitel, Name beim Installieren (manifest), Test-Mitteilung, Backup-Dateiname (`forge-backup-DATUM.json`)
 - Neues App-Icon: Tyr-Rune ᛏ in Schiefergrau auf hellem Nebel-Grund (icon-192/512, apple-touch-icon); bleibt im sicheren Bereich für runde/abgerundete Icons auf Android

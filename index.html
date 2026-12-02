@@ -265,6 +265,10 @@ const nextType=()=>{const l=sorted()[0];return l?ORDER[(ORDER.indexOf(l.type)+1)
 function lastSets(id){for(const w of sorted()){const s=w.sets.filter(x=>x.ex===id&&num(x.r)>0);if(s.length)return{date:w.date,s}}return null}
 const kgStr=x=>x.bw?(num(x.x)>0?`KG+${fmt(x.x)}`:num(x.x)<0?`KG−${fmt(-x.x)}`:'KG'):fmt(x.w);
 const setStr=s=>s.map(x=>`${kgStr(x)}×${fmt(x.r)}`).join(' · ');
+/* Graue Vorschlagswerte im Training: Wurden letztes Mal mehr Sätze eingetragen als jetzt Satzzeilen da sind (z. B. Aufwärmsätze),
+   die schwersten n Sätze in ihrer ursprünglichen Reihenfolge zeigen statt der ersten n */
+function hintSets(id,l,n){if(!l||l.s.length<=n)return l?l.s:[];const bw=isBW(id),val=x=>bw?num(x.x):num(x.w);
+ return l.s.map((x,i)=>[x,i]).sort((a,b)=>val(b[0])-val(a[0])||a[1]-b[1]).slice(0,n).sort((a,b)=>a[1]-b[1]).map(a=>a[0])}
 /* Steigerungs-Vorschlag: letztes Mal in den schwersten N Sätzen (N = geplante Sätze) das obere Ende des Wdh.-Bereichs geschafft → etwas mehr Gewicht.
    Leichtere Zusatzsätze (z. B. eingetragene Aufwärmsätze) zählen nicht; bei gleichem Gewicht zählt zuerst der Satz mit weniger Wdh. (vorsichtig) */
 const BIG=new Set(['bank','schraeg','ohp','dips','lat','klimm','rud','krud','kreuz','squat','rdl','press','lunge','bss','hip']);
@@ -399,11 +403,11 @@ function rTraining(){syncDraft();const opts=[...Object.keys(EX),...Object.keys(S
  <div class="types">${ORDER.map(t=>`<button data-type="${t}" class="${D.type===t?'on':''}">${TY[t][0]}</button>`).join('')}</div>
  ${pendingType?`<div class="msg">Deine Eingaben gehen verloren. <button class="sm" data-act="ctype">Trotzdem zu ${TY[pendingType][0]} wechseln</button> <button class="sm ghost" data-act="ntype">Abbrechen</button></div>`:''}
  <div class="row" style="margin:14px 0 4px"><div><label for="tDate">Datum</label><input type="date" id="tDate" value="${esc(D.date)}"></div></div>
- ${D.ex.map((e,i)=>{const l=lastSets(e.id),bw=isBW(e.id);return `<div class="ex"><div class="exh"><b>${esc(exName(e.id))}</b><button class="sm ghost" data-act="rmex" data-i="${i}" aria-label="Übung entfernen">✕</button></div>
+ ${D.ex.map((e,i)=>{const l=lastSets(e.id),bw=isBW(e.id),h=hintSets(e.id,l,e.sets.length);return `<div class="ex"><div class="exh"><b>${esc(exName(e.id))}</b><button class="sm ghost" data-act="rmex" data-i="${i}" aria-label="Übung entfernen">✕</button></div>
   <div class="last">${l?`Letztes Mal (${dShort(parse(l.date))}): ${esc(setStr(l.s))}${esc(nextStr(nextKg(e.id,l,D.type)))}`:'Noch keine Werte – starte mit einem Gewicht, das du sauber schaffst.'}</div>
   ${bw?`<div class="last">Körpergewicht (${fmt(bodyKg())} kg) wird automatisch gerechnet. Bei „+kg“ nur Zusatzgewicht eintragen – ohne Zusatz leer lassen, mit Unterstützung (Band/Maschine) negativ, z. B. −20.</div>`:''}
   <div class="sets"><span class="h">Satz</span><span class="h">${bw?'+kg':'kg'}</span><span class="h">Wdh.</span><span></span>
-  ${e.sets.map((s,j)=>`<span class="n">${j+1}</span><input inputmode="decimal" aria-label="${bw?'Zusatzgewicht':'Gewicht'} Satz ${j+1}" data-i="${i}" data-j="${j}" data-f="w" value="${esc(s.w)}" placeholder="${bw?(l&&l.s[j]&&l.s[j].bw?fmt(l.s[j].x||0):'0'):(l&&l.s[j]?fmt(l.s[j].w):'kg')}"><input inputmode="numeric" aria-label="Wiederholungen Satz ${j+1}" data-i="${i}" data-j="${j}" data-f="r" value="${esc(s.r)}" placeholder="${l&&l.s[j]?fmt(l.s[j].r):'Wdh.'}"><button class="sm ghost" data-act="rmset" data-i="${i}" data-j="${j}" aria-label="Satz löschen">−</button>`).join('')}</div>
+  ${e.sets.map((s,j)=>`<span class="n">${j+1}</span><input inputmode="decimal" aria-label="${bw?'Zusatzgewicht':'Gewicht'} Satz ${j+1}" data-i="${i}" data-j="${j}" data-f="w" value="${esc(s.w)}" placeholder="${bw?(h[j]&&h[j].bw?fmt(h[j].x||0):'0'):(h[j]?fmt(h[j].w):'kg')}"><input inputmode="numeric" aria-label="Wiederholungen Satz ${j+1}" data-i="${i}" data-j="${j}" data-f="r" value="${esc(s.r)}" placeholder="${h[j]?fmt(h[j].r):'Wdh.'}"><button class="sm ghost" data-act="rmset" data-i="${i}" data-j="${j}" aria-label="Satz löschen">−</button>`).join('')}</div>
   <button class="sm" style="margin-top:8px" data-act="addset" data-i="${i}">+ Satz</button></div>`}).join('')}
  <div class="row" style="margin-top:10px"><div><label for="addEx">Übung hinzufügen</label><select id="addEx"><option value="">Auswählen …</option>${opts.map(id=>`<option value="${esc(id)}">${esc(exName(id))}</option>`).join('')}<option value="__new">Eigene Übung anlegen …</option></select></div></div>
  <div id="newEx" class="row" style="display:none;margin-top:8px"><div><label for="nxName">Name</label><input id="nxName" placeholder="z. B. Butterfly Maschine"></div><div><label for="nxM">Hauptmuskel</label><select id="nxM">${MG.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div><button data-act="newex" style="flex:0 0 auto">Anlegen</button></div>

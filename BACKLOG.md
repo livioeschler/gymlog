@@ -9,7 +9,7 @@ Regeln für die täglichen Durchläufe:
 
 ## A – direkt umsetzbar
 - [x] A1 (erledigt 2026-11-26) Steigerungs-Vorschlag beim Eintragen: Hat man letztes Mal in allen Sätzen das obere Ende des Wdh.-Bereichs geschafft, in der vorhandenen „Letztes Mal“-Zeile „→ heute X kg probieren“ ergänzen (+2,5 kg Grundübungen, +1 kg Isolation).
-- [x] A2 (Grundstock erledigt 2026-11-29, `node tests/run.cjs`) Automatische Tests: alte Daten laden, Zusammenführen, Training speichern, Sync mit simuliertem Server, alle Seiten ohne JS-Fehler. ~~Backup Export/Import~~ (erledigt 2026-11-30). ~~Steigerungs-Vorschlag~~ (2026-12-01). Noch offen: Plan-Änderungen über die Oberfläche, Statistik-Werte.
+- [x] A2 (Grundstock erledigt 2026-11-29, `node tests/run.cjs`) Automatische Tests: alte Daten laden, Zusammenführen, Training speichern, Sync mit simuliertem Server, alle Seiten ohne JS-Fehler. ~~Backup Export/Import~~ (erledigt 2026-11-30). ~~Steigerungs-Vorschlag~~ (2026-12-01). ~~Graue Vorschlagswerte, Sätze pro Muskel~~ (2026-12-02). Noch offen: Plan-Änderungen über die Oberfläche, Fortschritts-Diagramm-Werte.
 - [x] A3 (erledigt 2026-11-29, ohne sichtbaren Hinweis) Update, das während des Trainings ankommt, wird nach dem Speichern eingespielt, sobald die App im Hintergrund ist. Ursprüngliche Idee: Update-Hinweis: Wenn der Service Worker eine neue Version findet, im vorhandenen Hinweis-Stil („msg“) „Neue Version – tippen zum Aktualisieren“ anzeigen.
 - [x] A4 Robustheit: ~~Eingaben validieren (negative/absurde Werte)~~ (erledigt 2026-11-26), ~~Datum in der Zukunft~~ (erledigt 2026-11-27), ~~Fehler bei Sync sichtbar machen + automatisch erneut versuchen~~ (erledigt 2026-11-28).
 - [x] A6 (erledigt 2026-11-27) Steigerungs-Vorschlag auch in der Übersicht unter „Als Nächstes“ in der vorhandenen „Zuletzt:“-Zeile anzeigen.
@@ -20,7 +20,8 @@ Regeln für die täglichen Durchläufe:
 - [ ] A11 Backup einspielen „ersetzt“ die Daten, die Synchronisierung vereinigt danach aber wieder mit den Trainings auf dem Server (gelöschte bleiben so erhalten). Klären, ob „Ersetzen“ auch Server-Trainings verwerfen soll – mit Sicherheitskopie vorher.
 - [x] A12 (erledigt 2026-11-30) Satz mit Wiederholungen, aber leerem Gewicht nicht still als 0 kg speichern, sondern mit Hinweis anhalten; kaputte/unvollständige Daten beim Laden reparieren; Backup-Datei genauer prüfen.
 - [x] A13 (erledigt 2026-12-01) Steigerungs-Vorschlag: nur die schwersten N Sätze (N = geplante Sätze) betrachten, damit ein eingetragener Aufwärmsatz mit wenigen Wdh. den Vorschlag nicht verhindert.
-- [ ] A14 Graue Vorschlagswerte im Training: Wurden letztes Mal Aufwärmsätze eingetragen (z. B. 40×10 · 60×5 · 4× 80×8), zeigen die Satzzeilen bisher die ersten Sätze (40, 60, 80, 80) statt der Arbeitssätze. Vorschlag: für die geplanten Sätze die schwersten N Sätze in ihrer Reihenfolge als Vorschlag nehmen. Vorher klären, ob Livio Aufwärmsätze überhaupt einträgt (sonst unnötig).
+- [x] A14 (erledigt 2026-12-02) Graue Vorschlagswerte im Training: Wurden letztes Mal mehr Sätze eingetragen als Satzzeilen da sind (z. B. Aufwärmsätze 40×10 · 60×5 · 4× 80×8), zeigen die Satzzeilen jetzt die schwersten Sätze in ihrer Reihenfolge (80, 80, 80, 80) statt der ersten. Ohne Zusatzsätze ändert sich nichts.
+- [ ] A15 Wochen-Sätze pro Muskel zählen jeden Satz mit Wiederholungen – auch eingetragene Aufwärmsätze. Klären, ob Livio Aufwärmsätze einträgt; falls ja, nur Sätze ab z. B. 60 % des schwersten Satzes der Übung im Training zählen.
 - [ ] A5 Code in mehrere Dateien aufteilen (ohne Build-Schritt, ES-Module), Verhalten unverändert.
 
 ## B – braucht Go (Design)
