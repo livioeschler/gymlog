@@ -111,7 +111,7 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
       window.__remote = JSON.parse(r); window.__uploads = 0;
       const q = (t) => { const b = { _t: t, select() { return b }, eq() { return b }, order() { return b }, limit() { return b }, gte() { return b }, lte() { return b }, delete() { return b },
         maybeSingle() { return Promise.resolve({ data: t === 'gymlog_state' && window.__remote ? { data: JSON.parse(JSON.stringify(window.__remote)) } : null, error: null }) },
-        upsert(row) { if (t === 'gymlog_state') { window.__remote = JSON.parse(JSON.stringify(row.data)); window.__uploads++ } return Promise.resolve({ error: null }) },
+        upsert(row) { if (t === 'gymlog_state') { window.__remote = JSON.parse(JSON.stringify(row.data)); window.__uploads++; const f = window.__duringUpload; window.__duringUpload = null; if (f) return new Promise(res => setTimeout(() => { f(); res({ error: null }) }, 20)) } return Promise.resolve({ error: null }) },
         then(res) { return Promise.resolve({ data: [], error: null }).then(res) } }; return b };
       window.supabase = { createClient: () => ({ from: q, functions: { invoke: () => Promise.resolve({ data: null, error: null }) },
         auth: { onAuthStateChange(cb) { setTimeout(() => cb('SIGNED_IN', { user: { id: 'u1', email: 'test@example.com' } }), 0); return { data: { subscription: { unsubscribe() {} } } } },
@@ -125,6 +125,15 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     ok(r.w === 83 && r.rw === 83, 'eigene Einstellungs-Änderung bleibt und wird hochgeladen');
     ok(r.n === 2 && r.rn === 2, 'Trainings beider Geräte vorhanden');
     ok(r.up >= 1 && r.dirty === null, 'hochgeladen, nichts mehr offen');
+    // Training wird gespeichert, während das Hochladen noch läuft: darf nicht als „synchronisiert“ gelten
+    const race = await sp.evaluate(async () => {
+      window.__duringUpload = () => { S.workouts.push({ id: 'race1', date: '2026-11-22', type: 'legs', sets: [{ ex: 'squat', w: 100, r: 5 }] }); save() };
+      S.settings.weight = 84; save(); await sync(); const d1 = localStorage.getItem('gymlog-dirty');
+      await new Promise(r => setTimeout(r, 300));
+      return { d1, d2: localStorage.getItem('gymlog-dirty'), remote: window.__remote.workouts.some(w => w.id === 'race1') };
+    });
+    ok(race.d1 === '1', 'Speichern während des Hochladens bleibt als „offen“ markiert');
+    ok(race.remote && race.d2 === null, 'zweiter Durchgang lädt das neue Training hoch');
     await ctx.close();
   }
 
@@ -239,6 +248,72 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
       return muscles(ws);
     });
     ok(mu.brust === 2 && mu.trizeps === 1 && mu.schultern === 2, 'Bankdrücken zählt Brust voll, Trizeps/Schultern halb; Satz ohne Wdh. zählt nicht');
+  }
+
+  console.log('Aufwärmsätze in den Wochen-Sätzen (A15)');
+  {
+    const wu = await page.evaluate(() => {
+      const one = sets => muscles([{ id: 'x', date: '2026-11-20', type: 'push', sets }]);
+      const b = (w, r = 8) => ({ ex: 'bank', w, r });
+      return {
+        warm: one([b(40, 10), b(60, 5), b(80), b(80), b(80)]).brust,          // 40 kg = 50 % → Aufwärmsatz; 60 kg = 75 % zählt
+        drop: one([b(80), b(80), b(45, 12)]).brust,                            // leichter Satz NACH dem schwersten zählt (Drop-Satz)
+        pyr: one([b(70, 10), b(75, 9), b(80), b(80)]).brust,                   // aufsteigende Sätze über 60 % zählen alle
+        bw: muscles([{ id: 'y', date: '2026-11-20', type: 'pull', sets: [{ ex: 'klimm', w: 80, x: 0, bw: 1, r: 10 }, { ex: 'klimm', w: 100, x: 20, bw: 1, r: 6 }] }]).latiss,
+        sep: one([b(80), { ex: 'seit', w: 6, r: 15 }, { ex: 'seit', w: 12, r: 12 }]).schultern  // pro Übung getrennt: 6 ≤ 60 % von 12 → Aufwärmsatz
+      };
+    });
+    ok(wu.warm === 4, 'leichter Aufwärmsatz vorne zählt nicht (' + wu.warm + ' statt 5 Brust-Sätze)');
+    ok(wu.drop === 3, 'leichterer Satz nach dem schwersten zählt weiter');
+    ok(wu.pyr === 4, 'aufsteigende Arbeitssätze zählen alle');
+    ok(wu.bw === 2, 'Körpergewichtsübungen zählen immer alle Sätze');
+    ok(wu.sep === 1.5, 'Aufwärm-Erkennung pro Übung (' + wu.sep + ')');
+  }
+
+  console.log('Plan über die Oberfläche ändern');
+  {
+    const pp = await newPage();
+    await pp.evaluate(() => { location.hash = '#plan' }); await pp.waitForTimeout(150);
+    const before = await pp.evaluate(() => S.plan.push.map(r => r[0]).join(','));
+    await pp.fill('#planCols input[data-t="push"][data-i="0"][data-f="1"]', '5'); await pp.dispatchEvent('#planCols input[data-t="push"][data-i="0"][data-f="1"]', 'change');
+    await pp.fill('#planCols input[data-t="push"][data-i="0"][data-f="2"]', '5–7'); await pp.dispatchEvent('#planCols input[data-t="push"][data-i="0"][data-f="2"]', 'change');
+    let r = await pp.evaluate(() => ({ row: S.plan.push[0], stored: JSON.parse(localStorage.getItem('gymlog-state')).plan.push[0], st: S.st.plan === S.updated }));
+    ok(r.row[1] === 5 && r.row[2] === '5–7' && r.stored[1] === 5, 'Sätze/Wdh. ändern wird gespeichert');
+    ok(r.st, 'Plan-Zeitstempel wird gesetzt');
+    await pp.fill('#planCols input[data-t="push"][data-i="0"][data-f="1"]', 'abc'); await pp.dispatchEvent('#planCols input[data-t="push"][data-i="0"][data-f="1"]', 'change');
+    ok(await pp.evaluate(() => S.plan.push[0][1] === 1), 'ungültige Satzzahl wird zu 1');
+    await pp.selectOption('#planCols select[data-add="push"]', 'dips'); await pp.waitForTimeout(50);
+    ok(await pp.evaluate(() => { const l = S.plan.push.at(-1); return l[0] === 'dips' && l[1] === 3 }), 'vorhandene Übung hinzufügen');
+    const n = await pp.evaluate(() => S.plan.push.length);
+    await pp.click(`#planCols button[data-rm="push"][data-i="${n - 1}"]`); await pp.waitForTimeout(50);
+    ok(await pp.evaluate(() => !S.plan.push.some(r => r[0] === 'dips')), 'Übung entfernen');
+    await pp.focus('#planCols button[data-drag="push"][data-i="0"]'); await pp.keyboard.press('ArrowDown'); await pp.waitForTimeout(50);
+    const after = await pp.evaluate(() => S.plan.push.map(r => r[0]));
+    const b = before.split(',');
+    ok(after[0] === b[1] && after[1] === b[0], 'Reihenfolge per Pfeiltaste ändern');
+    ok(await pp.evaluate(() => D.type !== 'push' || D.ex[0].id === S.plan.push[0][0]), 'unberührter Entwurf folgt der neuen Reihenfolge');
+    await pp.click('#planCols button[data-new="legs"]'); await pp.waitForTimeout(50);
+    await pp.fill('[data-nx=name]', 'Hackenschmidt'); await pp.check('[data-nx=big]'); await pp.fill('[data-nx=sets]', '4');
+    await pp.click('#planCols button[data-nxsave="legs"]'); await pp.waitForTimeout(50);
+    r = await pp.evaluate(() => { const l = S.plan.legs.at(-1), c = S.custom[l[0]]; return { n: c && c.n, big: isBig(l[0]), sets: l[1], name: exName(l[0]) } });
+    ok(r.n === 'Hackenschmidt' && r.big && r.sets === 4 && r.name === 'Hackenschmidt', 'eigene Grundübung anlegen');
+    await pp.context().close();
+  }
+
+  console.log('Fortschritts-Diagramm: Werte');
+  {
+    const pg = await page.evaluate(() => {
+      const keep = S.workouts; S.workouts = [
+        { id: 'p2', date: '2026-11-10', type: 'push', sets: [{ ex: 'bank', w: 80, r: 8 }, { ex: 'bank', w: 82.5, r: 5 }, { ex: 'bank', w: 100, r: 0 }] },
+        { id: 'p1', date: '2026-11-03', type: 'push', sets: [{ ex: 'bank', w: 75, r: 8 }, { ex: 'bank', w: 0, r: 10 }] },
+        { id: 'p3', date: '2026-11-12', type: 'pull', sets: [{ ex: 'klimm', w: 90, x: 10, bw: 1, r: 1 }] }];
+      const by = progData(); S.workouts = keep;
+      return { n: by.bank.length, d0: by.bank[0].date, w: by.bank[1].w, e: by.bank[1].e, e0: by.bank[0].e, k: by.klimm[0].e, sets: by.bank[1].s.length };
+    });
+    ok(pg.n === 2 && pg.d0 === '2026-11-03', 'Trainings nach Datum sortiert');
+    ok(pg.w === 82.5 && pg.sets === 2, 'schwerster Satz ohne Sätze ohne Wdh. (82,5 statt 100)');
+    ok(pg.e === 101.5 && pg.e0 === 95, 'geschätztes Max. nach Epley, auf 0,5 kg gerundet (' + pg.e + ', ' + pg.e0 + ')');
+    ok(pg.k === 90, '1 Wiederholung = Gewicht (inkl. Körpergewicht)');
   }
 
   console.log('Alle Seiten rendern');

@@ -251,7 +251,8 @@ const exName=id=>EX[id]?.[0]||S.custom[id]?.n||id, exM=id=>EX[id]?.[1]||S.custom
 const bodyKg=()=>num(S.settings.weight)||75;
 const status=t=>{$('#status').textContent=t};
 const store=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){status('Speichern fehlgeschlagen – Speicher voll?')}};
-function save(){S.updated=Date.now();stampSecs();store();setDirty(true);status('Gespeichert ✓');clearTimeout(syncT);syncT=setTimeout(sync,1200)}
+let saveGen=0;
+function save(){saveGen++;S.updated=Date.now();stampSecs();store();setDirty(true);status('Gespeichert ✓');clearTimeout(syncT);syncT=setTimeout(sync,1200)}
 function download(name,text,type){const u=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 /* Datum */
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -259,7 +260,12 @@ const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const monday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
 const dShort=d=>d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'});
 const sorted=()=>[...S.workouts].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
-function muscles(ws){const o={};for(const w of ws)for(const s of w.sets)if(num(s.r)>0)for(const[k,v]of Object.entries(exM(s.ex)))o[k]=(o[k]||0)+v;return o}
+/* Sätze pro Muskel (A15): eingetragene Aufwärmsätze zählen nicht – das sind die Sätze VOR dem ersten schwersten Satz einer Übung,
+   die höchstens 60 % davon wiegen (z. B. 40 kg vor 80 kg). Spätere leichtere Sätze (Drop-/Back-off-Sätze) zählen weiter; Körpergewichtsübungen immer */
+function warmups(sets){const by={},out=new Set();for(const s of sets)if(num(s.r)>0)(by[s.ex]=by[s.ex]||[]).push(s);
+ for(const[id,ss]of Object.entries(by)){if(isBW(id)||ss.some(x=>x.bw))continue;const top=Math.max(...ss.map(x=>num(x.w)));if(!(top>0))continue;
+  for(const x of ss){if(num(x.w)>=top)break;if(num(x.w)<=top*.6)out.add(x)}}return out}
+function muscles(ws){const o={};for(const w of ws){const wu=warmups(w.sets);for(const s of w.sets)if(num(s.r)>0&&!wu.has(s))for(const[k,v]of Object.entries(exM(s.ex)))o[k]=(o[k]||0)+v}return o}
 function planMuscles(){const o={};for(const t of ORDER)for(const[id,n]of S.plan[t])for(const[k,v]of Object.entries(exM(id)))o[k]=(o[k]||0)+v*n;return o}
 const nextType=()=>{const l=sorted()[0];return l?ORDER[(ORDER.indexOf(l.type)+1)%3]:'push'};
 function lastSets(id){for(const w of sorted()){const s=w.sets.filter(x=>x.ex===id&&num(x.r)>0);if(s.length)return{date:w.date,s}}return null}
@@ -746,8 +752,9 @@ async function sync(){if(!sb||!user)return;if(!navigator.onLine){status('Offline
   const before=sig(S);let remote=data&&data.data?norm(data.data):null;
   if(remote)S=dirty()?merge(S,remote):((remote.updated||0)>=(S.updated||0)?merge(remote,S):merge(S,remote));
   store();lastSec=secSig(S);
-  if(!remote||sig(remote)!==sig(S)||dirty()){const {error:e2}=await sb.from('gymlog_state').upsert({user_id:user.id,data:S,updated_at:new Date().toISOString()});if(e2)throw e2}
-  setDirty(false);lastSync=new Date();syncErr=null;syncFails=0;clearTimeout(syncRetry);status('Synchronisiert ✓');if(sig(S)!==before)renderAll();else rAccount()}
+  const gen=saveGen;if(!remote||sig(remote)!==sig(S)||dirty()){const {error:e2}=await sb.from('gymlog_state').upsert({user_id:user.id,data:S,updated_at:new Date().toISOString()});if(e2)throw e2}
+  /* Wurde während des Hochladens gespeichert (z. B. Training), bleibt die Markierung „noch nicht synchronisiert“ stehen */
+  if(gen===saveGen)setDirty(false);else again=true;lastSync=new Date();syncErr=null;syncFails=0;clearTimeout(syncRetry);status('Synchronisiert ✓');if(sig(S)!==before)renderAll();else rAccount()}
  catch(e){console.warn(e);syncErr={t:new Date(),m:syncErrText(e)};syncFails++;clearTimeout(syncRetry);
   /* automatisch erneut versuchen: 15 s, 30 s, 1 min … höchstens alle 5 min */
   syncRetry=setTimeout(sync,Math.min(300000,15000*2**(syncFails-1)));status('Auf dem Gerät gespeichert – Synchronisierung fehlgeschlagen, neuer Versuch folgt');rAccount()}

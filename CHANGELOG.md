@@ -2,6 +2,12 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-03 – Aufwärmsätze zählen nicht als Wochen-Sätze, sicherere Synchronisierung, mehr Tests
+- **Sätze pro Muskelgruppe (A15):** Eingetragene Aufwärmsätze zählten bisher als volle Sätze und ließen die Balken in der Statistik besser aussehen, als das Training war. Jetzt zählt ein Satz nicht, wenn er *vor* dem ersten schwersten Satz der Übung kommt und höchstens 60 % davon wiegt (z. B. 40 kg vor 3× 80 kg). Bewusst vorsichtig: Aufwärmsätze nahe am Arbeitsgewicht (z. B. 60 kg vor 80 kg), aufsteigende Arbeitssätze, leichtere Sätze *nach* dem schwersten (Drop-/Back-off-Sätze) und Körpergewichtsübungen zählen weiter. Gespeicherte Trainings bleiben unverändert – nur die Zählung ändert sich
+- **Synchronisierung:** Wurde genau in dem Moment gespeichert, in dem die App gerade hochlud (z. B. Training gespeichert direkt nach dem Öffnen), galt danach alles als „synchronisiert“, obwohl die letzte Änderung noch nicht auf dem Server war. Sie wäre erst beim nächsten Öffnen hochgeladen worden. Jetzt bleibt die Änderung als offen markiert und wird sofort in einem zweiten Durchgang hochgeladen
+- **Tests (A2):** 19 neue Prüfungen – Aufwärmsätze in der Statistik, Plan über die Oberfläche ändern (Sätze/Wdh., Übung hinzufügen/entfernen, Reihenfolge, eigene Grundübung), Werte des Fortschritts-Diagramms, Speichern während des Hochladens. Jetzt 67 insgesamt
+- Service-Worker-Cache auf gymlog-v34
+
 ## 2026-12-02 – Graue Vorschlagswerte zeigen die Arbeitssätze
 - **Vorschlagswerte im Training (A14):** Die grauen Werte in den Satzzeilen (Gewicht/Wdh. vom letzten Mal) nahmen bisher einfach die ersten Sätze. Wer z. B. beim Bankdrücken 40×10 · 60×5 · 4× 80×8 eingetragen hatte, sah 40, 60, 80, 80 – also Aufwärmgewichte als Vorlage. Jetzt zeigen die Satzzeilen die schwersten Sätze vom letzten Mal (so viele, wie Satzzeilen da sind) in ihrer ursprünglichen Reihenfolge: 80, 80, 80, 80. Ohne Aufwärm- oder Zusatzsätze bleibt alles wie bisher; die „Letztes Mal“-Zeile zeigt weiterhin alle Sätze. Gilt auch für Klimmzüge/Dips mit Zusatzgewicht
 - **Tests (A2):** 7 neue Prüfungen (Vorschlagswerte, Sätze pro Muskel in der Statistik), jetzt 48 insgesamt
