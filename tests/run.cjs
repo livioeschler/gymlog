@@ -198,6 +198,37 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await f.context().close();
   }
 
+  console.log('Aufwärmsatz markieren (B12)');
+  {
+    const st = { updated: 1000, settings: { restBig: 150, restIso: 90 }, plan: { push: [['bank', 2, '6–8']], pull: [['klimm', 3, '6–10']], legs: [['squat', 3, '6–8']] }, custom: {}, mig: { klimm: 1 },
+      workouts: [{ id: 'k1', date: '2026-11-01', type: 'legs', sets: [{ ex: 'squat', w: 100, r: 8 }] }] };
+    const k = await newPage(st);
+    await k.evaluate(() => { location.hash = '#training' }); await k.waitForTimeout(150);
+    ok(await k.evaluate(() => D.type === 'push' && document.querySelectorAll('#train .sets .wu').length === 2), 'A-Schalter pro Satzzeile');
+    await k.click('#train button[data-act="addset"][data-i="0"]'); await k.waitForTimeout(80);
+    await k.click('#train button[data-act="wu"][data-i="0"][data-j="0"]'); await k.waitForTimeout(80);
+    ok(await k.evaluate(() => D.ex[0].sets[0].wu === 1 && document.querySelector('#train button[data-act="wu"][data-j="0"]').classList.contains('on') && document.querySelector('#train input[data-i="0"][data-j="0"][data-f="w"]').classList.contains('wuset')), 'Aufwärmsatz markiert und grau');
+    await k.fill('#train input[data-i="0"][data-j="0"][data-f="w"]', '40'); await k.fill('#train input[data-i="0"][data-j="0"][data-f="r"]', '10');
+    await k.press('#train input[data-i="0"][data-j="0"][data-f="r"]', 'Tab'); await k.waitForTimeout(80);
+    ok(await k.evaluate(() => !R), 'kein Pausen-Timer nach Aufwärmsatz');
+    for (const j of [1, 2]) { await k.fill(`#train input[data-i="0"][data-j="${j}"][data-f="w"]`, '80'); await k.fill(`#train input[data-i="0"][data-j="${j}"][data-f="r"]`, '8') }
+    await k.press('#train input[data-i="0"][data-j="2"][data-f="r"]', 'Tab'); await k.waitForTimeout(80);
+    ok(await k.evaluate(() => !!R), 'Pausen-Timer nach Arbeitssatz');
+    await k.click('#train button[data-act="save"]'); await k.waitForTimeout(150);
+    const sv = await k.evaluate(() => { const w = S.workouts.find(x => x.type === 'push'); const l = lastSets('bank'); const mu = muscles([w]);
+      return { wu: w.sets.filter(x => x.wu).length, n: w.sets.length, ls: l.s.length, lw: l.wu.length, brust: mu.brust, next: nextKg('bank', l, 'push'), prog: progData().bank[0].s.length, str: setStr(w.sets) } });
+    ok(sv.wu === 1 && sv.n === 3, 'gespeichert mit Markierung (wu)');
+    ok(sv.ls === 2 && sv.lw === 1 && sv.brust === 2, '„Letztes Mal“ und Statistik ohne Aufwärmsatz');
+    ok(sv.next && sv.next.w === 82.5, 'Steigerung trotz Aufwärmsatz (2 Sätze geplant)');
+    ok(sv.prog === 2 && /^A 40×10/.test(sv.str), 'Fortschritt ohne, Verlauf zeigt „A“');
+    // nächster Push-Tag: Vorschlagswerte – markierte Zeile bekommt Aufwärm-, die anderen Arbeitswerte
+    await k.evaluate(() => { D = mkDraft('push'); D.ex[0].sets.unshift({ w: '', r: '', wu: 1 }); D.ex[0].mod = 1; saveDraft(); rTraining() });
+    ok(await k.evaluate(() => [0, 1, 2].map(j => document.querySelector(`#train input[data-i="0"][data-j="${j}"][data-f="w"]`).placeholder).join() === '40,80,80'), 'graue Werte: 40 für Aufwärmzeile, 80 für Arbeitssätze');
+    // Markierung hat Vorrang vor der 60-%-Regel
+    ok(await k.evaluate(() => muscles([{ sets: [{ ex: 'bank', w: 40, r: 10 }, { ex: 'bank', w: 70, r: 5, wu: 1 }, { ex: 'bank', w: 80, r: 8 }] }]).brust === 2), 'markiert: nur Markierung zählt');
+    await k.context().close();
+  }
+
   console.log('Kaputte Daten legen die App nicht lahm');
   {
     const broken = { updated: 5, settings: { days: 'x' }, plan: { push: [['bank', 3, '6–8'], null] }, custom: {}, workouts: [{ id: 'b1', date: '2026-11-03', type: 'push' }, null] };

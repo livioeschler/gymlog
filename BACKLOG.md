@@ -46,7 +46,7 @@ Regeln für die täglichen Durchläufe:
 
 - [x] B11 **FREIGEGEBEN** – erledigt 2026-12-01: Name „Forge“, Logo Tyr-Rune ᛏ. Ursprünglicher Vorschlag: Neuer Name + neues Logo (Wunsch von Livio, 2026-12-01 – „nicht Gymlog“): In einer Zusammenfassung 4–6 Namensvorschläge (kurz, deutsch/englisch, passend zu Krafttraining + Laufen + Ernährung) und 2–3 Logo-Skizzen im Farbschema „Nebel“ zeigen. Erst nach Livios Wahl umsetzen: App-Name im Kopf/Menü, <title>, manifest (name/short_name), Icons (192/512/apple-touch), Mitteilungs-Titel, README. Hinweis an Livio: Icon/Name auf dem Home-Bildschirm aktualisiert sich evtl. erst nach Neu-Hinzufügen.
 
-- [ ] B12 Aufwärmsatz markieren: In jeder Satzzeile im Training ein kleiner Umschalter „A“ (Aufwärmen) links neben der Satznummer; markierte Sätze werden grau dargestellt, zählen nicht in Statistik, Steigerungs-Vorschlag und Fortschritt, und der Pausen-Timer startet danach nicht. Genauer als die automatische 60-%-Regel.
+- [x] B12 **FREIGEGEBEN** – erledigt 2026-12-04: Aufwärmsatz markieren: In jeder Satzzeile im Training ein kleiner Umschalter „A“ (Aufwärmen) links neben der Satznummer; markierte Sätze werden grau dargestellt, zählen nicht in Statistik, Steigerungs-Vorschlag und Fortschritt, und der Pausen-Timer startet danach nicht. Genauer als die automatische 60-%-Regel.
 
 ## Später – niedrige Priorität (Prio 5, NICHT selbst umsetzen)
 Diese Punkte erst angehen, wenn alle A-Punkte erledigt und alle B-Vorschläge umgesetzt oder von Livio abgelehnt sind.

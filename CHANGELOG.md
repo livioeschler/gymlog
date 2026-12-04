@@ -2,6 +2,16 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-04 – Aufwärmsätze markieren (B12, freigegeben)
+- **Neuer Schalter „A“** links neben jeder Satznummer im Training. Tippen markiert den Satz als Aufwärmsatz: Schalter dunkel, Satzzeile grau. Nochmal tippen hebt die Markierung auf. „+ Satz“ übernimmt kein Gewicht aus einem Aufwärmsatz
+- Markierte Aufwärmsätze werden mit dem Training gespeichert (neues optionales Feld `wu` pro Satz; ältere Daten und Backups funktionieren unverändert) und zählen **nicht** für „Letztes Mal“, den Steigerungs-Vorschlag, die Sätze pro Muskelgruppe und das Fortschritts-Diagramm. Danach startet **kein** Pausen-Timer
+- Graue Vorschlagswerte: Eine als Aufwärmsatz markierte Zeile zeigt die Werte vom letzten Aufwärmsatz (z. B. 40 × 10), die übrigen Zeilen die Arbeitssätze
+- Im Verlauf stehen Aufwärmsätze mit „A“ davor (z. B. „A 40×10 · 80×8 · 80×8“)
+- Sätze pro Muskel: Hat eine Übung in einem Training markierte Sätze, gilt nur die Markierung. Sonst greift wie bisher die automatische 60-%-Regel (A15)
+- Hinweis: Der wöchentliche Rückblick per Push (Edge Function) zählt Aufwärmsätze weiterhin mit. Das ist nur ein Detail und bleibt bewusst so, damit nichts in Supabase eingespielt werden muss
+- **Tests:** 10 neue Prüfungen, jetzt 85 insgesamt
+- Service-Worker-Cache auf gymlog-v36
+
 ## 2026-12-04 – Training zeigt immer den richtigen Tag, kein Datenverlust beim Abmelden
 - **Richtiger Trainingstag (A18):** Die Training-Seite legte den Entwurf (Push/Pull/Legs) direkt nach dem letzten Speichern fest und änderte ihn danach nie mehr. Wurde ein Training im Verlauf gelöscht oder auf einem anderen Gerät eingetragen, stand im Training weiterhin der alte Tag – anders als „Als Nächstes“ in der Statistik. Jetzt folgt ein noch leerer, automatisch gewählter Entwurf immer dem nächsten Tag. Bewusst gewählter Tag (Knopf Push/Pull/Legs) oder schon angefangener Entwurf (Werte, Notiz, Übungen entfernt/hinzugefügt, Sätze geändert) bleibt unangetastet. Ein vor dem Update angelegter Entwurf bleibt wie er ist; ab dem nächsten gespeicherten Training greift die neue Logik
 - **Abmelden (A19):** Abmelden löscht die Daten auf dem Gerät. War das Handy offline oder schlug die Synchronisierung fehl, wurden noch nicht hochgeladene Trainings dabei still gelöscht. Jetzt wartet die App auf eine laufende Synchronisierung, versucht es noch einmal und warnt sonst im Konto-Bereich („Nicht alles ist synchronisiert … Backup herunterladen“); erst ein zweiter Tipp auf „Trotzdem abmelden“ löscht. Klappt die Synchronisierung später, verschwindet die Warnung von selbst
