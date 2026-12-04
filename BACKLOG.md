@@ -23,6 +23,9 @@ Regeln für die täglichen Durchläufe:
 - [x] A14 (erledigt 2026-12-02) Graue Vorschlagswerte im Training: Wurden letztes Mal mehr Sätze eingetragen als Satzzeilen da sind (z. B. Aufwärmsätze 40×10 · 60×5 · 4× 80×8), zeigen die Satzzeilen jetzt die schwersten Sätze in ihrer Reihenfolge (80, 80, 80, 80) statt der ersten. Ohne Zusatzsätze ändert sich nichts.
 - [x] A15 (erledigt 2026-12-03, vorsichtige Regel) Wochen-Sätze pro Muskel: Sätze vor dem ersten schwersten Satz einer Übung, die höchstens 60 % davon wiegen, zählen nicht (Aufwärmsätze). Drop-/Back-off-Sätze, aufsteigende Arbeitssätze und Körpergewichtsübungen zählen weiter. Falls Livio Aufwärmsätze genauer markieren will → B12.
 - [x] A16 (erledigt 2026-12-03) Synchronisierung: Änderung, die während des Hochladens gespeichert wird, bleibt als „offen“ markiert und wird sofort nachgeladen.
+- [x] A18 (erledigt 2026-12-04) Unberührter, automatisch gewählter Trainings-Entwurf folgt dem nächsten Tag (z. B. nach Löschen eines Trainings oder Training von einem anderen Gerät).
+- [x] A19 (erledigt 2026-12-04) Abmelden mit nicht synchronisierten Änderungen (offline/Fehler): erst warnen statt Gerätedaten still zu löschen.
+- [ ] A20 Wasser-Erinnerung und Trainings-Erinnerung nutzen die Daten auf dem Server – nach A18/A19 prüfen, ob die Edge Function bei „Training nicht eingetragen“ auch Trainings mit Datum von gestern (nach Mitternacht gespeichert) richtig zählt. Nur prüfen, Änderungen an der Edge Function nur bei echtem Fehler.
 - [ ] A17 Wasser beim Zusammenführen: Haben zwei Geräte am selben Tag Wasser eingetragen, gewinnt der Tageswert der neueren Seite (der andere geht verloren). Idee: pro Tag und Gerät speichern und summieren – braucht neues Datenformat, sorgfältig planen.
 - [ ] A5 Code in mehrere Dateien aufteilen (ohne Build-Schritt, ES-Module), Verhalten unverändert.
 

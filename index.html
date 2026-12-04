@@ -390,8 +390,8 @@ let pgRT;addEventListener('resize',()=>{clearTimeout(pgRT);pgRT=setTimeout(()=>{
 $('#wPrev').onclick=()=>{wOff--;rOverview()};$('#wNext').onclick=()=>{if(wOff<0){wOff++;rOverview()}};
 /* Training */
 let D;try{D=JSON.parse(localStorage.getItem(LD))}catch(e){}
-const mkDraft=t=>({type:t,date:iso(new Date()),note:'',ex:S.plan[t].map(([id,n])=>({id,sets:Array.from({length:n},()=>({w:'',r:''}))}))});
-if(!D||!D.ex)D=mkDraft(nextType());
+const mkDraft=(t,auto)=>({type:t,...(auto?{auto:1}:{}),date:iso(new Date()),note:'',ex:S.plan[t].map(([id,n])=>({id,sets:Array.from({length:n},()=>({w:'',r:''}))}))});
+if(!D||!D.ex)D=mkDraft(nextType(),1);
 const saveDraft=()=>{try{localStorage.setItem(LD,JSON.stringify(D))}catch(e){}};
 const touched=()=>D.ex.some(e=>e.sets.some(s=>s.w!==''||s.r!==''));
 let pendingType=null,trainMsg='';
@@ -399,7 +399,11 @@ let pendingType=null,trainMsg='';
 const filled=e=>e.sets.some(s=>s.w!==''||s.r!=='');
 /* Unberührter Entwurf bekommt immer das heutige Datum (sonst würde das Datum des letzten Trainings übernommen) – außer das Datum wurde bewusst gewählt */
 function freshDate(){const t=iso(new Date());if(D.dateSet||touched()||D.date===t)return false;D.date=t;return true}
-function syncDraft(){freshDate();const plan=S.plan[D.type]||[],skip=D.skip||[],used=new Set(),out=[];
+/* Automatisch gewählter, unberührter Entwurf folgt dem nächsten Trainingstag – z. B. wenn ein Training gelöscht oder auf einem anderen Gerät eingetragen wurde.
+   Bewusst gewählter Tag (Knopf Push/Pull/Legs) oder schon angepasster Entwurf (Notiz, entfernte/zusätzliche Übungen, Sätze geändert) bleibt */
+function followNext(){if(!D.auto||touched()||String(D.note||'').trim()||(D.skip&&D.skip.length)||D.ex.some(e=>e.extra||e.mod))return;const t=nextType();if(t===D.type)return;
+ const nd=mkDraft(t,1);if(D.dateSet){nd.date=D.date;nd.dateSet=1}D=nd}
+function syncDraft(){followNext();freshDate();const plan=S.plan[D.type]||[],skip=D.skip||[],used=new Set(),out=[];
  for(const[id,n]of plan){if(skip.includes(id))continue;const e=D.ex.find(x=>x.id===id&&!used.has(x));
   if(e){used.add(e);out.push(filled(e)||e.mod?e:{...e,sets:Array.from({length:n},()=>({w:'',r:''}))})}else out.push({id,sets:Array.from({length:n},()=>({w:'',r:''}))})}
  for(const e of D.ex)if(!used.has(e)&&(e.extra||filled(e)))out.push(e);
@@ -435,7 +439,7 @@ $('#train').addEventListener('click',ev=>{const b=ev.target.closest('button');if
  case'addset':{const s=D.ex[i].sets,l=s[s.length-1];s.push({w:l?l.w:'',r:''});D.ex[i].mod=1;break}
  case'rmset':D.ex[i].sets.splice(j,1);D.ex[i].mod=1;break;
  case'newex':{const n=$('#nxName').value.trim();if(!n)return;const id='c'+Date.now().toString(36);S.custom[id]={n,m:{[$('#nxM').value]:1}};D.ex.push({id,extra:1,sets:[{w:'',r:''},{w:'',r:''},{w:'',r:''}]});save();break}
- case'reset':D=mkDraft(D.type);break;
+ case'reset':D=mkDraft(D.type,D.auto);break;
  case'save':{const sets=[];for(const e of D.ex)for(const s of e.sets)if(num(s.r)>0)sets.push(isBW(e.id)?{ex:e.id,w:Math.max(0,bodyKg()+num(s.w)),x:num(s.w),bw:1,r:num(s.r)}:{ex:e.id,w:num(s.w),r:num(s.r)});
   if(!sets.length){trainMsg='Trag mindestens einen Satz mit Wiederholungen ein.';break}
   {const bad=D.ex.find(e=>e.sets.some(x=>num(x.r)>0&&(num(x.r)>200||num(x.w)>1000||(!isBW(e.id)&&num(x.w)<0))));
@@ -445,7 +449,7 @@ $('#train').addEventListener('click',ev=>{const b=ev.target.closest('button');if
    if(miss){trainMsg=`Bei „${exName(miss[0].id)}“ fehlt in Satz ${miss[1]+1} das Gewicht – bitte eintragen (0 = ohne Gewicht).${lastSets(miss[0].id)?' Das graue Feld zeigt nur das Gewicht vom letzten Mal.':''}`;break}}
   if(D.date&&D.date>iso(new Date())){trainMsg='Das Datum liegt in der Zukunft – bitte oben korrigieren.';break}
   S.workouts.push({id:Date.now().toString(36),date:D.date||iso(new Date()),type:D.type,sets,note:D.note.trim()});
-  D=mkDraft(nextType());saveDraft();R=null;saveRest();rRest();save();location.hash='#uebersicht';renderAll();return}}
+  D=mkDraft(nextType(),1);saveDraft();R=null;saveRest();rRest();save();location.hash='#uebersicht';renderAll();return}}
  saveDraft();rTraining()});
 /* Verlauf */
 let confirmDel=null;
@@ -492,7 +496,7 @@ $('#planCols').addEventListener('click',ev=>{const b=ev.target.closest('button')
 /* Übungen per Drag & Drop sortieren */
 let drag=null;
 function moved(t,order){if(order.every((v,i)=>v===i))return;S.plan[t]=order.map(i=>S.plan[t][i]);
- if(D.type===t&&!touched()){D=mkDraft(t);saveDraft()}save();rPlan();rOverview();if(!$('#train').contains(document.activeElement))rTraining()}
+ if(D.type===t&&!touched()){D=mkDraft(t,D.auto);saveDraft()}save();rPlan();rOverview();if(!$('#train').contains(document.activeElement))rTraining()}
 $('#planCols').addEventListener('pointerdown',ev=>{const h=ev.target.closest('[data-drag]');if(!h||ev.button>0)return;ev.preventDefault();
  const row=h.closest('.prow');drag={t:h.dataset.drag,row,list:row.parentElement,id:ev.pointerId};row.classList.add('dragging');drag.list.classList.add('busy');
  try{h.setPointerCapture(ev.pointerId)}catch(e){}});
@@ -733,7 +737,7 @@ $('#remind').addEventListener('click',async ev=>{const id=ev.target.id;if(!['pus
 let syncT;
 const SB_URL='https://vnshuumevvdcyukwswgd.supabase.co',SB_KEY='sb_publishable_6uDc10FyqxwV-IjB9RqX8Q_mcmp9uMK',LDIRTY='gymlog-dirty';
 const sb=window.supabase&&supabase.createClient?supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
-let user=null,syncing=false,again=false,lastSync=null,aMode='login',syncErr=null,syncFails=0,syncRetry=null;
+let user=null,syncing=false,again=false,lastSync=null,aMode='login',syncErr=null,syncFails=0,syncRetry=null,outWarn=false;
 const syncErrText=e=>{const m=String(e&&(e.message||e.error_description)||e||'');if(/jwt|token|auth|401|403/i.test(m))return'Anmeldung abgelaufen – bitte ab- und wieder anmelden';
  if(/fetch|network|load failed|timeout/i.test(m))return'Keine Verbindung zum Server';return'Serverfehler'+(m?': '+m.slice(0,80):'')};
 function setDirty(v){try{v?localStorage.setItem(LDIRTY,'1'):localStorage.removeItem(LDIRTY)}catch(e){}}
@@ -759,11 +763,15 @@ async function sync(){if(!sb||!user)return;if(!navigator.onLine){status('Offline
   /* automatisch erneut versuchen: 15 s, 30 s, 1 min … höchstens alle 5 min */
   syncRetry=setTimeout(sync,Math.min(300000,15000*2**(syncFails-1)));status('Auf dem Gerät gespeichert – Synchronisierung fehlgeschlagen, neuer Versuch folgt');rAccount()}
  finally{syncing=false;if(again){again=false;sync()}}}
-function rAccount(){const el=$('#acct');if(!el)return;
+function rAccount(){const el=$('#acct');if(!el)return;if(outWarn&&!dirty()){outWarn=false;const w=$('#bkMsg [data-out]');if(w)w.remove()}
  el.innerHTML=user?`<ul class="pl"><li><span>Angemeldet als <b>${esc(user.email)}</b></span><span></span></li><li><span>Letzte Synchronisierung</span><span>${lastSync?lastSync.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})+' Uhr':'–'}</span></li>${syncErr?`<li><span>Synchronisierung fehlgeschlagen (${syncErr.t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} Uhr)<br><span class="small mut">${esc(syncErr.m)} · Daten sind auf dem Gerät gespeichert, neuer Versuch läuft automatisch</span></span><span></span></li>`:''}</ul>
-  <div class="row" style="margin:12px 0"><button id="syncNow">Jetzt synchronisieren</button><button class="ghost" id="logout">Abmelden</button></div>`:'<p class="mut">Nicht angemeldet.</p>'}
+  <div class="row" style="margin:12px 0"><button id="syncNow">Jetzt synchronisieren</button><button class="ghost" id="logout">${outWarn&&dirty()?'Trotzdem abmelden':'Abmelden'}</button></div>`:'<p class="mut">Nicht angemeldet.</p>'}
+const waitSync=async()=>{for(let k=0;syncing&&k<150;k++)await new Promise(r=>setTimeout(r,100))};
 $('#backup').addEventListener('click',async ev=>{if(ev.target.id==='syncNow')sync();
- if(ev.target.id==='logout'){if(dirty())await sync();await sb.auth.signOut().catch(()=>{});try{localStorage.removeItem(LS);localStorage.removeItem(LD);localStorage.removeItem(LG);localStorage.removeItem(LGT)}catch(e){}GA=[];gaLast=0;setDirty(false);S=norm(null);lastSec=secSig(S);D=mkDraft('push');renderAll()}});
+ if(ev.target.id==='logout'){const b=ev.target;b.disabled=true;await waitSync();if(dirty())await sync();await waitSync();b.disabled=false;
+  /* Abmelden löscht die Daten auf dem Gerät – sind Änderungen noch nicht auf dem Server (offline/Fehler), erst warnen statt still zu löschen */
+  if(dirty()&&!outWarn){outWarn=true;$('#bkMsg').innerHTML='<div class="msg" data-out="1">Nicht alles ist synchronisiert (z. B. offline). Beim Abmelden gehen die letzten Änderungen auf diesem Gerät verloren. Lade vorher ein Backup herunter oder versuche es mit Internet nochmal.</div>';rAccount();return}
+  outWarn=false;clearTimeout(syncRetry);$('#bkMsg').innerHTML='';await sb.auth.signOut().catch(()=>{});try{localStorage.removeItem(LS);localStorage.removeItem(LD);localStorage.removeItem(LG);localStorage.removeItem(LGT)}catch(e){}GA=[];gaLast=0;setDirty(false);S=norm(null);lastSec=secSig(S);D=mkDraft('push',1);renderAll()}});
 const AM={login:['Anmelden','Melde dich an, um deine Trainings zu sichern und auf allen Geräten zu sehen.','Anmelden',1,1],
  signup:['Konto erstellen','Mindestens 8 Zeichen fürs Passwort. Danach bekommst du eine E-Mail zum Bestätigen.','Registrieren',1,1],
  forgot:['Passwort vergessen','Wir schicken dir einen Link, mit dem du ein neues Passwort setzen kannst.','Link senden',1,0],

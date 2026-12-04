@@ -134,6 +134,17 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     });
     ok(race.d1 === '1', 'Speichern während des Hochladens bleibt als „offen“ markiert');
     ok(race.remote && race.d2 === null, 'zweiter Durchgang lädt das neue Training hoch');
+    // Abmelden ohne Verbindung: Daten dürfen nicht still gelöscht werden
+    await sp.evaluate(() => { location.hash = '#verlauf' }); await sp.waitForTimeout(100);
+    await sp.evaluate(() => { window.__off = true; Object.defineProperty(navigator, 'onLine', { get: () => !window.__off, configurable: true });
+      S.workouts.push({ id: 'offl1', date: '2026-11-23', type: 'push', sets: [{ ex: 'bank', w: 72.5, r: 8 }] }); save() });
+    await sp.click('#logout'); await sp.waitForTimeout(300);
+    const o1 = await sp.evaluate(() => ({ kept: JSON.parse(localStorage.getItem('gymlog-state')).workouts.some(w => w.id === 'offl1'), warn: !!document.querySelector('#bkMsg [data-out]'), btn: document.querySelector('#logout')?.textContent }));
+    ok(o1.kept && o1.warn && o1.btn === 'Trotzdem abmelden', 'Abmelden offline: Warnung statt Löschen, Daten bleiben');
+    await sp.evaluate(() => { window.__off = false }); await sp.evaluate(() => sync()); await sp.waitForTimeout(200);
+    ok(await sp.evaluate(() => !document.querySelector('#bkMsg [data-out]') && document.querySelector('#logout').textContent === 'Abmelden' && window.__remote.workouts.some(w => w.id === 'offl1')), 'nach erfolgreicher Synchronisierung: Warnung weg, Training auf dem Server');
+    await sp.click('#logout'); await sp.waitForTimeout(300);
+    ok(await sp.evaluate(() => S.workouts.length === 0 && window.__remote.workouts.some(w => w.id === 'offl1')), 'synchronisiert: Abmelden leert das Gerät, Server behält alles');
     await ctx.close();
   }
 
@@ -159,6 +170,32 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await g.click('#train button[data-act="save"]'); await g.waitForTimeout(150);
     ok(await g.evaluate(() => S.workouts.length === 3), 'Klimmzüge ohne Zusatzgewicht weiterhin speicherbar');
     await g.context().close();
+  }
+
+  console.log('Entwurf folgt dem nächsten Trainingstag');
+  {
+    const st = { updated: 1000, settings: {}, plan: { push: [['bank', 3, '6–8']], pull: [['klimm', 3, '6–10']], legs: [['squat', 3, '6–8']] }, custom: {}, mig: { klimm: 1 },
+      workouts: [{ id: 'n1', date: '2026-11-01', type: 'push', sets: [{ ex: 'bank', w: 80, r: 8 }] }, { id: 'n2', date: '2026-11-03', type: 'pull', sets: [{ ex: 'klimm', w: 80, r: 8 }] }] };
+    const f = await newPage(st);
+    await f.evaluate(() => { location.hash = '#training' }); await f.waitForTimeout(150);
+    ok(await f.evaluate(() => D.type === 'legs' && D.auto === 1), 'automatischer Entwurf: Legs nach Pull');
+    // letztes Training (Pull) im Verlauf löschen → Entwurf wechselt auf Pull
+    await f.evaluate(() => { location.hash = '#verlauf' }); await f.waitForTimeout(100);
+    await f.evaluate(() => document.querySelector('#hist [data-del="n2"]').closest('details').open = true);
+    await f.click('#hist [data-del="n2"]'); await f.click('#hist [data-del="n2"]'); await f.waitForTimeout(150);
+    ok(await f.evaluate(() => D.type === 'pull' && D.ex[0].id === 'klimm' && document.querySelector('#train .types .on')?.textContent === 'Pull'), 'nach Löschen des letzten Trainings: Entwurf zeigt Pull');
+    // Training von einem anderen Gerät (per Sync) → nächster Tag
+    await f.evaluate(() => { S.workouts.push({ id: 'n3', date: '2026-11-05', type: 'pull', sets: [{ ex: 'klimm', w: 80, r: 8 }] }); renderAll() });
+    ok(await f.evaluate(() => D.type === 'legs'), 'neues Training von woanders: Entwurf springt auf Legs');
+    // bewusst gewählter Tag bleibt
+    await f.evaluate(() => { location.hash = '#training' }); await f.waitForTimeout(100);
+    await f.click('#train button[data-type="push"]'); await f.waitForTimeout(100);
+    await f.evaluate(() => { S.workouts = S.workouts.filter(w => w.id !== 'n3'); renderAll() });
+    ok(await f.evaluate(() => D.type === 'push' && !D.auto), 'bewusst gewählter Tag (Push) bleibt');
+    // angefangener Entwurf bleibt
+    await f.evaluate(() => { D = mkDraft('legs', 1); D.ex[0].sets[0].r = '5'; saveDraft(); renderAll() });
+    ok(await f.evaluate(() => D.type === 'legs' && D.ex[0].sets[0].r === '5'), 'angefangener Entwurf wird nicht gewechselt');
+    await f.context().close();
   }
 
   console.log('Kaputte Daten legen die App nicht lahm');
