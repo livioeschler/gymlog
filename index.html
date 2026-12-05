@@ -307,10 +307,14 @@ async function restNote(show){try{if(!('serviceWorker' in navigator)||Notificati
   await reg.showNotification('Pause läuft',{body:`Bis ${t} Uhr · ${R.label.replace(/^Pause · /,'')}`,tag:'rest',silent:true,icon:'icon-192.png',badge:'icon-192.png',data:{url:'./#training'}})}}catch(e){}}
 document.addEventListener('visibilitychange',()=>restNote(document.visibilityState==='hidden'));
 function beep(){try{aCtx=aCtx||new(window.AudioContext||window.webkitAudioContext)();const t0=aCtx.currentTime;for(const d of[0,.35]){const o=aCtx.createOscillator(),g=aCtx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.0001,t0+d);g.gain.exponentialRampToValueAtTime(.25,t0+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d+.25);o.connect(g).connect(aCtx.destination);o.start(t0+d);o.stop(t0+d+.3)}}catch(e){}}
-function restAfter(i,j){const e=D.ex[i];if(!e||e.sets[j]?.wu)return;const sec=Math.round(num(isBig(e.id)?S.settings.restBig:S.settings.restIso));if(!(sec>0))return;
+/* Timer nur für den gerade beendeten Satz: Korrektur eines früheren Satzes (spätere Sätze der Übung schon eingetragen) oder erneute Änderung
+   desselben Satzes während seiner Pause startet die Pause nicht neu */
+const restSrc=(i,j)=>`${D.ex[i]?.id}|${j}`;
+function restAfter(i,j){const e=D.ex[i];if(!e||e.sets[j]?.wu)return;if(e.sets.slice(j+1).some(x=>num(x.r)>0))return;if(R&&!R.done&&R.src===restSrc(i,j))return;
+ const sec=Math.round(num(isBig(e.id)?S.settings.restBig:S.settings.restIso));if(!(sec>0))return;
  let label;if(j+1<e.sets.length)label=`Pause · danach: ${exName(e.id)}, Satz ${j+2}`;else{const n=D.ex[i+1];label=n?`Pause · danach: ${exName(n.id)}`:'Pause · letzter Satz geschafft'}
  try{aCtx=aCtx||new(window.AudioContext||window.webkitAudioContext)();aCtx.resume&&aCtx.resume()}catch(e){}
- R={end:Date.now()+sec*1000,total:sec,label};saveRest();rRest()}
+ R={end:Date.now()+sec*1000,total:sec,label,src:restSrc(i,j)};saveRest();rRest()}
 function rRest(){const el=$('#rest');clearInterval(rTick);rTick=null;if(!R){el.hidden=true;el.classList.remove('done');return}
  const tick=()=>{if(!R)return;const left=Math.ceil((R.end-Date.now())/1000);el.hidden=false;
   if(left<=0){if(!R.done){R.done=1;saveRest();if(Date.now()-R.end<5000){try{navigator.vibrate&&navigator.vibrate([300,150,300])}catch(e){}beep()}}
@@ -442,7 +446,7 @@ $('#train').addEventListener('click',ev=>{const b=ev.target.closest('button');if
  case'rmex':{const [e]=D.ex.splice(i,1);if(!e.extra)D.skip=[...(D.skip||[]),e.id];break}
  case'addset':{const s=D.ex[i].sets,l=s[s.length-1];s.push({w:l&&!l.wu?l.w:'',r:''});D.ex[i].mod=1;break}
  case'rmset':D.ex[i].sets.splice(j,1);D.ex[i].mod=1;break;
- case'wu':{const x=D.ex[i].sets[j];if(x.wu)delete x.wu;else x.wu=1;D.ex[i].mod=1;break}
+ case'wu':{const x=D.ex[i].sets[j];if(x.wu)delete x.wu;else{x.wu=1;/* Satz nachträglich als Aufwärmsatz markiert: seine laufende Pause beenden */if(R&&!R.done&&R.src===restSrc(i,j)){R=null;saveRest();rRest()}}D.ex[i].mod=1;break}
  case'newex':{const n=$('#nxName').value.trim();if(!n)return;const id='c'+Date.now().toString(36);S.custom[id]={n,m:{[$('#nxM').value]:1}};D.ex.push({id,extra:1,sets:[{w:'',r:''},{w:'',r:''},{w:'',r:''}]});save();break}
  case'reset':D=mkDraft(D.type,D.auto);break;
  case'save':{const sets=[];for(const e of D.ex)for(const s of e.sets)if(num(s.r)>0)sets.push({...(isBW(e.id)?{ex:e.id,w:Math.max(0,bodyKg()+num(s.w)),x:num(s.w),bw:1,r:num(s.r)}:{ex:e.id,w:num(s.w),r:num(s.r)}),...(s.wu?{wu:1}:{})});

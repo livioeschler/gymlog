@@ -229,6 +229,31 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await k.context().close();
   }
 
+  console.log('Pausen-Timer: Korrekturen starten die Pause nicht neu');
+  {
+    const st = { updated: 1000, settings: { restBig: 150, restIso: 90 }, plan: { push: [['bank', 3, '6–8']], pull: [['klimm', 3, '6–10']], legs: [['squat', 3, '6–8']] }, custom: {}, mig: { klimm: 1 },
+      workouts: [{ id: 'p1', date: '2026-11-01', type: 'legs', sets: [{ ex: 'squat', w: 100, r: 8 }] }] };
+    const q = await newPage(st);
+    await q.evaluate(() => { location.hash = '#training' }); await q.waitForTimeout(150);
+    const inp = (j, f) => `#train input[data-i="0"][data-j="${j}"][data-f="${f}"]`;
+    await q.fill(inp(0, 'w'), '80'); await q.fill(inp(0, 'r'), '8'); await q.press(inp(0, 'r'), 'Tab'); await q.waitForTimeout(60);
+    const e1 = await q.evaluate(() => R && R.end);
+    ok(!!e1 && await q.evaluate(() => R.src === 'bank|0'), 'Timer nach Satz 1 merkt sich den Satz');
+    await q.evaluate(() => { R.end -= 30000; saveRest() });
+    await q.fill(inp(0, 'r'), '9'); await q.press(inp(0, 'r'), 'Tab'); await q.waitForTimeout(60);
+    ok(await q.evaluate(e => R && R.end === e - 30000, e1), 'Wdh. von Satz 1 in seiner Pause korrigiert: Timer läuft weiter');
+    await q.fill(inp(1, 'w'), '80'); await q.fill(inp(1, 'r'), '8'); await q.press(inp(1, 'r'), 'Tab'); await q.waitForTimeout(60);
+    const e2 = await q.evaluate(() => R && R.src === 'bank|1' && R.end);
+    ok(!!e2, 'Satz 2 startet neue Pause');
+    await q.fill(inp(0, 'r'), '7'); await q.press(inp(0, 'r'), 'Tab'); await q.waitForTimeout(60);
+    ok(await q.evaluate(e => R && R.src === 'bank|1' && R.end === e, e2), 'Korrektur von Satz 1 nach Satz 2: Pause von Satz 2 bleibt');
+    await q.click('#train button[data-act="wu"][data-i="0"][data-j="0"]'); await q.waitForTimeout(60);
+    ok(await q.evaluate(() => !!R && D.ex[0].sets[0].wu === 1), 'früheren Satz als Aufwärmsatz markieren beendet fremde Pause nicht');
+    await q.click('#train button[data-act="wu"][data-i="0"][data-j="1"]'); await q.waitForTimeout(60);
+    ok(await q.evaluate(() => !R && document.querySelector('#rest').hidden), 'Satz nachträglich als Aufwärmsatz markiert: seine Pause endet');
+    await q.context().close();
+  }
+
   console.log('Kaputte Daten legen die App nicht lahm');
   {
     const broken = { updated: 5, settings: { days: 'x' }, plan: { push: [['bank', 3, '6–8'], null] }, custom: {}, workouts: [{ id: 'b1', date: '2026-11-03', type: 'push' }, null] };

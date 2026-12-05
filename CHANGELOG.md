@@ -2,6 +2,13 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-05 – Pausen-Timer startet bei Korrekturen nicht mehr neu
+- **Pausen-Timer (A21):** Bisher startete jede Änderung der Wdh. eines Satzes die volle Pause neu – auch wenn man nur einen Tippfehler in einem früheren Satz korrigierte (z. B. Satz 1 von 8 auf 9 ändern, während man schon nach Satz 3 pausiert). Dann stimmte weder die Restzeit noch „danach: Satz …“. Jetzt startet die Pause nur, wenn der Satz der neueste eingetragene Satz der Übung ist, und eine Korrektur desselben Satzes während seiner Pause lässt den Timer weiterlaufen
+- Wird ein Satz **nachträglich** als Aufwärmsatz (A) markiert, nachdem seine Pause schon lief, endet diese Pause (auch die Push-Mitteilung am Pausen-Ende wird abgesagt) – wie bei B12 vorgesehen
+- **Geprüft (A20):** Die Erinnerung „Training eingetragen?“ zählt Trainings richtig, auch wenn nach Mitternacht gespeichert wird – das Datum wird beim ersten eingetragenen Wert festgelegt. Keine Änderung an der Edge Function nötig
+- **Tests:** 6 neue Prüfungen, jetzt 91 insgesamt
+- Service-Worker-Cache auf gymlog-v37
+
 ## 2026-12-04 – Aufwärmsätze markieren (B12, freigegeben)
 - **Neuer Schalter „A“** links neben jeder Satznummer im Training. Tippen markiert den Satz als Aufwärmsatz: Schalter dunkel, Satzzeile grau. Nochmal tippen hebt die Markierung auf. „+ Satz“ übernimmt kein Gewicht aus einem Aufwärmsatz
 - Markierte Aufwärmsätze werden mit dem Training gespeichert (neues optionales Feld `wu` pro Satz; ältere Daten und Backups funktionieren unverändert) und zählen **nicht** für „Letztes Mal“, den Steigerungs-Vorschlag, die Sätze pro Muskelgruppe und das Fortschritts-Diagramm. Danach startet **kein** Pausen-Timer
