@@ -328,6 +328,12 @@ $('#rest').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(R)rRest();if(typeof D!=='undefined'&&D&&!$('#train').contains(document.activeElement)&&freshDate()){saveDraft();rTraining()}});
 rRest();
 const nextStr=n=>n?` → heute ${n.bw?kgStr(n):fmt(n.w)+' kg'} probieren`:'';
+/* A23 doppelte Progression: Noch nicht alle Arbeitssätze am oberen Ende des Wdh.-Bereichs → Ziel nennen (nur bei reinen Wdh.-Angaben wie „6–8“ oder „15“) */
+function repGoal(id,l,t){if(!l||!l.s.length)return null;const p=planRow(id,t);if(!p||!/^\s*\d+(\s*[–—-]\s*\d+)?\s*$/.test(String(p[2])))return null;const m=String(p[2]).match(/\d+/g);
+ const top=+m[m.length-1],n=Math.max(1,Math.round(+p[1])||1);if(!(top>0))return null;
+ const bw=isBW(id),val=x=>bw?num(x.x):num(x.w),s=[...l.s].sort((a,b)=>val(b)-val(a)||num(a.r)-num(b.r)).slice(0,n);
+ return l.s.length<n||!s.every(x=>num(x.r)>=top)?top:null}
+const progStr=(id,l,t)=>{const n=nextKg(id,l,t);if(n)return nextStr(n);const g=repGoal(id,l,t);return g?` → Ziel: ${g} Wdh. in allen Sätzen`:''};
 /* Übersicht */
 let wOff=0;
 function rOverview(){const m0=monday(new Date());m0.setDate(m0.getDate()+wOff*7);const m1=new Date(m0);m1.setDate(m1.getDate()+7);
@@ -339,7 +345,7 @@ function rOverview(){const m0=monday(new Date());m0.setDate(m0.getDate()+wOff*7)
  rWeek();rProg();
  const t=nextType(),last=sorted()[0];
  $('#nextCard').innerHTML=`<div class="next"><div><span class="tag">Als Nächstes</span><h2>${TY[t][0]}-Tag</h2><p class="mut" style="margin:4px 0 0">${TY[t][1]}</p></div><a class="btn pri" href="#training" style="display:inline-flex;align-items:center;text-decoration:none;background:var(--acc);color:var(--on);border-color:var(--acc)">Training starten</a></div>
- <ul class="pl">${S.plan[t].map(([id,n,r])=>{const l=lastSets(id);return `<li><span>${esc(exName(id))}${l?`<br><span class="small mut">Zuletzt: ${esc(setStr(l.s))}${esc(nextStr(nextKg(id,l,t)))}</span>`:''}</span><span>${n} × ${esc(r)}</span></li>`}).join('')}</ul>
+ <ul class="pl">${S.plan[t].map(([id,n,r])=>{const l=lastSets(id);return `<li><span>${esc(exName(id))}${l?`<br><span class="small mut">Zuletzt: ${esc(setStr(l.s))}${esc(progStr(id,l,t))}</span>`:''}</span><span>${n} × ${esc(r)}</span></li>`}).join('')}</ul>
  <p class="small mut">${last?`Letztes Training: ${TY[last.type][0]} am ${dShort(parse(last.date))}`:'Noch kein Training eingetragen – leg los, die Balken füllen sich mit jedem Satz.'}</p>`}
 /* Fortschritt pro Übung (B1): geschätztes Maximum (Epley) bzw. schwerster Satz pro Training */
 const e1rm=(w,r)=>r>1?w*(1+Math.min(r,20)/30):w;
@@ -422,7 +428,7 @@ function rTraining(){syncDraft();const opts=[...Object.keys(EX),...Object.keys(S
  ${pendingType?`<div class="msg">Deine Eingaben gehen verloren. <button class="sm" data-act="ctype">Trotzdem zu ${TY[pendingType][0]} wechseln</button> <button class="sm ghost" data-act="ntype">Abbrechen</button></div>`:''}
  <div class="row" style="margin:14px 0 4px"><div><label for="tDate">Datum</label><input type="date" id="tDate" value="${esc(D.date)}"></div></div>
  ${D.ex.map((e,i)=>{const l=lastSets(e.id),bw=isBW(e.id),h0=hintSets(e.id,l,e.sets.filter(x=>!x.wu).length),lw=l?l.wu:[];let ki=0,kw=0;const h=e.sets.map(x=>x.wu?lw[kw++]:h0[ki++]);return `<div class="ex"><div class="exh"><b>${esc(exName(e.id))}</b><button class="sm ghost" data-act="rmex" data-i="${i}" aria-label="Übung entfernen">✕</button></div>
-  <div class="last">${l?`Letztes Mal (${dShort(parse(l.date))}): ${esc(setStr(l.s))}${esc(nextStr(nextKg(e.id,l,D.type)))}`:'Noch keine Werte – starte mit einem Gewicht, das du sauber schaffst.'}</div>
+  <div class="last">${l?`Letztes Mal (${dShort(parse(l.date))}): ${esc(setStr(l.s))}${esc(progStr(e.id,l,D.type))}`:'Noch keine Werte – starte mit einem Gewicht, das du sauber schaffst.'}</div>
   ${bw?`<div class="last">Körpergewicht (${fmt(bodyKg())} kg) wird automatisch gerechnet. Bei „+kg“ nur Zusatzgewicht eintragen – ohne Zusatz leer lassen, mit Unterstützung (Band/Maschine) negativ, z. B. −20.</div>`:''}
   <div class="sets"><span class="h" title="Aufwärmsatz">A</span><span class="h">Satz</span><span class="h">${bw?'+kg':'kg'}</span><span class="h">Wdh.</span><span></span>
   ${e.sets.map((s,j)=>`<button class="sm wu${s.wu?' on':''}" data-act="wu" data-i="${i}" data-j="${j}" aria-pressed="${s.wu?'true':'false'}" aria-label="Satz ${j+1} als Aufwärmsatz markieren">A</button><span class="n${s.wu?' wuset':''}">${j+1}</span><input${s.wu?' class="wuset"':''} inputmode="decimal" aria-label="${bw?'Zusatzgewicht':'Gewicht'} Satz ${j+1}" data-i="${i}" data-j="${j}" data-f="w" value="${esc(s.w)}" placeholder="${bw?(h[j]&&h[j].bw?fmt(h[j].x||0):'0'):(h[j]?fmt(h[j].w):'kg')}"><input inputmode="numeric" aria-label="Wiederholungen Satz ${j+1}" data-i="${i}" data-j="${j}" data-f="r"${s.wu?' class="wuset"':''} value="${esc(s.r)}" placeholder="${h[j]?fmt(h[j].r):'Wdh.'}"><button class="sm ghost" data-act="rmset" data-i="${i}" data-j="${j}" aria-label="Satz löschen">−</button>`).join('')}</div>
@@ -463,8 +469,8 @@ $('#train').addEventListener('click',ev=>{const b=ev.target.closest('button');if
 /* Verlauf */
 let confirmDel=null;
 function rHistory(){const ws=sorted();
- $('#hist').innerHTML=`<h2>Verlauf</h2>`+(ws.length?ws.map(w=>{const vol=w.sets.reduce((a,s)=>a+s.w*s.r,0),by={};for(const s of w.sets)(by[s.ex]=by[s.ex]||[]).push(s);
-  return `<details><summary><span><b>${TY[w.type][0]}</b> · ${dShort(parse(w.date))}</span><span class="mut small">${w.sets.length} Sätze · ${fmt(vol)} kg bewegt</span></summary>
+ $('#hist').innerHTML=`<h2>Verlauf</h2>`+(ws.length?ws.map(w=>{/* A22: Aufwärmsätze (A) zählen nicht für Anzahl und Volumen */const ws0=w.sets.filter(s=>!s.wu),nwu=w.sets.length-ws0.length,vol=ws0.reduce((a,s)=>a+s.w*s.r,0),by={};for(const s of w.sets)(by[s.ex]=by[s.ex]||[]).push(s);
+  return `<details><summary><span><b>${TY[w.type][0]}</b> · ${dShort(parse(w.date))}</span><span class="mut small">${ws0.length} ${ws0.length===1?'Satz':'Sätze'}${nwu?` (+${nwu} A)`:''} · ${fmt(vol)} kg bewegt</span></summary>
   <table>${Object.entries(by).map(([id,s])=>`<tr><td>${esc(exName(id))}</td><td>${esc(setStr(s))}</td></tr>`).join('')}</table>
   ${w.note?`<p class="small">${esc(w.note)}</p>`:''}<p><button class="sm ghost" data-del="${esc(w.id)}">${confirmDel===w.id?'Wirklich löschen?':'Löschen'}</button></p></details>`}).join(''):'<div class="empty">Noch keine Trainings. Dein erstes erscheint hier, sobald du es speicherst.</div>')}
 $('#hist').addEventListener('click',ev=>{const b=ev.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;

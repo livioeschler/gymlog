@@ -2,6 +2,12 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-06 – Wdh.-Ziel bis zur nächsten Steigerung, Verlauf ohne Aufwärmsätze
+- **Wdh.-Ziel (A23, doppelte Progression):** Bisher stand in der „Letztes Mal“-Zeile nur dann etwas, wenn eine Steigerung fällig war („→ heute 82,5 kg probieren“). Jetzt steht sonst „→ Ziel: 8 Wdh. in allen Sätzen“ – also genau, was heute geschafft werden muss, damit beim nächsten Mal mehr Gewicht kommt. Gleicher grauer Text, auch unter „Zuletzt:“ auf der Übersicht. Nur bei reinen Wdh.-Angaben im Plan (z. B. „6–8“ oder „15“), nicht bei Angaben wie „30 s“
+- **Verlauf (A22):** „N Sätze · X kg bewegt“ zählt markierte Aufwärmsätze (A) nicht mehr mit; sie stehen dahinter in Klammern, z. B. „3 Sätze (+1 A) · 1.920 kg bewegt“. „1 Satz“ statt „1 Sätze“. Gespeicherte Trainings bleiben unverändert. Der Wochenrückblick per Push zählt sie weiterhin mit (bräuchte ein Einspielen in Supabase → A24, später)
+- **Tests:** 8 neue Prüfungen, jetzt 99 insgesamt
+- Service-Worker-Cache auf gymlog-v38
+
 ## 2026-12-05 – Pausen-Timer startet bei Korrekturen nicht mehr neu
 - **Pausen-Timer (A21):** Bisher startete jede Änderung der Wdh. eines Satzes die volle Pause neu – auch wenn man nur einen Tippfehler in einem früheren Satz korrigierte (z. B. Satz 1 von 8 auf 9 ändern, während man schon nach Satz 3 pausiert). Dann stimmte weder die Restzeit noch „danach: Satz …“. Jetzt startet die Pause nur, wenn der Satz der neueste eingetragene Satz der Übung ist, und eine Korrektur desselben Satzes während seiner Pause lässt den Timer weiterlaufen
 - Wird ein Satz **nachträglich** als Aufwärmsatz (A) markiert, nachdem seine Pause schon lief, endet diese Pause (auch die Push-Mitteilung am Pausen-Ende wird abgesagt) – wie bei B12 vorgesehen

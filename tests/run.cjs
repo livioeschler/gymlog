@@ -334,6 +334,37 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await v.context().close();
   }
 
+  console.log('Wdh.-Ziel (A23) und Verlauf ohne Aufwärmsätze (A22)');
+  {
+    const g = await page.evaluate(() => {
+      const L = s => ({ date: '2026-11-20', s }), W = (w, r) => ({ ex: 'bank', w, r });
+      const work = [W(80, 8), W(80, 8), W(80, 8), W(80, 8)];
+      return {
+        miss: progStr('bank', L([W(80, 8), W(80, 8), W(80, 7), W(80, 6)]), 'push'),
+        done: progStr('bank', L(work), 'push'),
+        few: progStr('bank', L([W(80, 8), W(80, 8)]), 'push'),
+        none: progStr('bank', null, 'push'),
+        unplanned: progStr('xyz', { date: '2026-11-20', s: [{ ex: 'xyz', w: 10, r: 5 }] }, 'push'),
+      };
+    });
+    ok(g.miss === ' → Ziel: 8 Wdh. in allen Sätzen', 'nicht alle Sätze am oberen Ende → Ziel (' + g.miss + ')');
+    ok(g.done === ' → heute 82,5 kg probieren' || g.done === ' → heute 82.5 kg probieren', 'alles geschafft → weiterhin Steigerung (' + g.done + ')');
+    ok(g.few === ' → Ziel: 8 Wdh. in allen Sätzen', 'zu wenige Sätze → Ziel');
+    ok(g.none === '' && g.unplanned === '', 'ohne Verlauf oder Plan-Eintrag kein Text');
+    const sec = await page.evaluate(() => { const p = S.plan.push; const old = clone(p); p.splice(0, p.length, ['bank', 3, '30 s']);
+      const r = progStr('bank', { date: '2026-11-20', s: [{ ex: 'bank', w: 0, r: 20 }] }, 'push'); p.splice(0, p.length, ...old); return r });
+    ok(sec === '', 'Angabe mit Einheit (z. B. „30 s“) → kein Ziel');
+    const h = await newPage({ updated: 10, settings: {}, plan: { push: [['bank', 2, '6–8']], pull: [], legs: [] }, custom: {},
+      workouts: [{ id: 'h1', date: '2026-11-03', type: 'push', sets: [{ ex: 'bank', w: 40, r: 10, wu: 1 }, { ex: 'bank', w: 80, r: 8 }, { ex: 'bank', w: 80, r: 7 }] },
+        { id: 'h0', date: '2026-11-01', type: 'push', sets: [{ ex: 'bank', w: 80, r: 6 }] }] });
+    await h.evaluate(() => { location.hash = '#verlauf'; rHistory(); D = mkDraft('push'); saveDraft(); rTraining() }); await h.waitForTimeout(150);
+    const sm = await h.evaluate(() => [...document.querySelectorAll('#hist summary .small')].map(x => x.textContent));
+    ok(sm[0] === '2 Sätze (+1 A) · 1.200 kg bewegt' || /^2 Sätze \(\+1 A\) · 1[.’ ]?200 kg bewegt$/.test(sm[0]), 'Verlauf ohne Aufwärmsatz (' + sm[0] + ')');
+    ok(/^1 Satz · 480 kg bewegt$/.test(sm[1]), 'ein Satz ohne A unverändert (' + sm[1] + ')');
+    ok(await h.evaluate(() => /80×8 · 80×7 → Ziel: 8 Wdh\. in allen Sätzen/.test(document.querySelector('#train .last').textContent)), '„Letztes Mal“ zeigt das Ziel im Training');
+    await h.context().close();
+  }
+
   console.log('Statistik: Sätze pro Muskel');
   {
     const mu = await page.evaluate(() => {
