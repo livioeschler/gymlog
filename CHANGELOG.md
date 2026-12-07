@@ -2,6 +2,11 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-07 – Training-Seite nach dem Speichern wieder richtig
+- **Fehler behoben (A25):** Nach „Training speichern“ blieb die Training-Seite auf dem alten Stand stehen – öffnete man sie (ohne die App neu zu laden) wieder, stand dort z. B. noch der Push-Tag mit den gerade gespeicherten Gewichten, obwohl intern schon der Pull-Tag vorbereitet war. Tippte man dann Werte ein, landeten sie bei anderen Übungen als angezeigt (z. B. Bankdrücken-Feld → Klimmzüge). Ursache: Der Speichern-Knopf hatte noch den Fokus, und die App zeichnet das Formular absichtlich nicht neu, solange man darin tippt. Jetzt wird das Formular nach dem Speichern sofort neu gezeichnet und beim Öffnen der Training-Seite immer aus dem aktuellen Entwurf aufgebaut (nie mitten im Eintippen). Gespeicherte Trainings waren nicht betroffen
+- **Tests:** 4 neue Prüfungen, jetzt 103 insgesamt
+- Service-Worker-Cache auf gymlog-v39
+
 ## 2026-12-06 – Wdh.-Ziel bis zur nächsten Steigerung, Verlauf ohne Aufwärmsätze
 - **Wdh.-Ziel (A23, doppelte Progression):** Bisher stand in der „Letztes Mal“-Zeile nur dann etwas, wenn eine Steigerung fällig war („→ heute 82,5 kg probieren“). Jetzt steht sonst „→ Ziel: 8 Wdh. in allen Sätzen“ – also genau, was heute geschafft werden muss, damit beim nächsten Mal mehr Gewicht kommt. Gleicher grauer Text, auch unter „Zuletzt:“ auf der Übersicht. Nur bei reinen Wdh.-Angaben im Plan (z. B. „6–8“ oder „15“), nicht bei Angaben wie „30 s“
 - **Verlauf (A22):** „N Sätze · X kg bewegt“ zählt markierte Aufwärmsätze (A) nicht mehr mit; sie stehen dahinter in Klammern, z. B. „3 Sätze (+1 A) · 1.920 kg bewegt“. „1 Satz“ statt „1 Sätze“. Gespeicherte Trainings bleiben unverändert. Der Wochenrückblick per Push zählt sie weiterhin mit (bräuchte ein Einspielen in Supabase → A24, später)

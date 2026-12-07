@@ -95,6 +95,18 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
   ok(after.n === n0 + 1 && after.ls === n0 + 1, 'Training gespeichert (auch im Gerätespeicher)');
   ok(after.w && after.w.w === 60 && after.w.r === 8, 'Satz mit 60 kg × 8 gespeichert');
   ok(!after.touched, 'Entwurf danach leer');
+  // Fehler 2026-12-07: Fokus auf „Training speichern“ verhinderte das Neuzeichnen – die Training-Seite zeigte danach den alten Tag mit alten Werten
+  await t.evaluate(() => { location.hash = '#training' }); await t.waitForTimeout(200);
+  const fresh = await t.evaluate(() => ({ type: D.type, on: document.querySelector('#train .types .on')?.dataset.type, first: document.querySelector('#train .exh b').textContent, want: exName(D.ex[0].id),
+    vals: [...document.querySelectorAll('#train input[data-f]')].map(x => x.value).join('') }));
+  ok(fresh.on === fresh.type && fresh.first === fresh.want, 'Training-Seite zeigt nach dem Speichern den neuen Tag');
+  ok(fresh.vals === '', 'keine alten Werte mehr in den Feldern');
+  await t.fill('#train input[data-i="0"][data-j="0"][data-f="r"]', '7');
+  ok(await t.evaluate(() => D.ex[0].sets[0].r === '7' && document.querySelector('#train input[data-i="0"][data-j="0"][data-f="r"]').closest('.ex').querySelector('b').textContent === exName(D.ex[0].id)), 'Eingabe landet bei der angezeigten Übung');
+  // Seite wird beim Öffnen aus dem Entwurf gezeichnet, auch wenn sie vorher nicht neu gezeichnet wurde
+  await t.evaluate(() => { location.hash = '#start'; D.ex[0].sets[0].r = ''; saveDraft(); D = mkDraft('legs'); saveDraft() }); await t.waitForTimeout(100);
+  await t.evaluate(() => { location.hash = '#training' }); await t.waitForTimeout(200);
+  ok(await t.evaluate(() => document.querySelector('#train .types .on')?.dataset.type === 'legs'), 'Öffnen der Training-Seite zeigt den aktuellen Entwurf');
 
   console.log('Synchronisierung mit (simuliertem) Server');
   {

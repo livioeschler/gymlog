@@ -464,7 +464,9 @@ $('#train').addEventListener('click',ev=>{const b=ev.target.closest('button');if
    if(miss){trainMsg=`Bei „${exName(miss[0].id)}“ fehlt in Satz ${miss[1]+1} das Gewicht – bitte eintragen (0 = ohne Gewicht).${lastSets(miss[0].id)?' Das graue Feld zeigt nur das Gewicht vom letzten Mal.':''}`;break}}
   if(D.date&&D.date>iso(new Date())){trainMsg='Das Datum liegt in der Zukunft – bitte oben korrigieren.';break}
   S.workouts.push({id:Date.now().toString(36),date:D.date||iso(new Date()),type:D.type,sets,note:D.note.trim()});
-  D=mkDraft(nextType(),1);saveDraft();R=null;saveRest();rRest();save();location.hash='#uebersicht';renderAll();return}}
+  D=mkDraft(nextType(),1);saveDraft();R=null;saveRest();rRest();save();
+  /* Fokus liegt noch auf „Training speichern“ – sonst würde renderAll() das Formular nicht neu zeichnen und die alten Werte blieben stehen */
+  if($('#train').contains(document.activeElement))document.activeElement.blur();location.hash='#uebersicht';renderAll();return}}
  saveDraft();rTraining()});
 /* Verlauf */
 let confirmDel=null;
@@ -692,6 +694,8 @@ function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'start';$(
  if(v==='laufen'&&user&&Date.now()-gaLast>30*60000)syncGarmin();
  for(const x of VIEWS)document.getElementById('v-'+x).classList.toggle('on',x===v);
  if(v==='uebersicht')rProg();
+ /* Training-Seite beim Öffnen immer aus dem aktuellen Entwurf zeichnen (z. B. nach Speichern, Plan-Änderung oder Sync) – nie mitten im Eintippen */
+ if(v==='training'&&!$('#train').contains(document.activeElement))rTraining();
  document.querySelectorAll('#drawer a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))}
 function renderAll(){rOverview();if(!$('#train').contains(document.activeElement))rTraining();rHistory();rPlan();rFood();rPrep();rWater();rStart();rLaufen();rAccount();route()}
 addEventListener('hashchange',()=>{scrollTo(0,0);route();scrollTo(0,0)});
