@@ -408,7 +408,8 @@ const mkDraft=(t,auto)=>({type:t,...(auto?{auto:1}:{}),date:iso(new Date()),note
 if(!D||!D.ex)D=mkDraft(nextType(),1);
 const saveDraft=()=>{try{localStorage.setItem(LD,JSON.stringify(D))}catch(e){}};
 const touched=()=>D.ex.some(e=>e.sets.some(s=>s.w!==''||s.r!==''));
-let pendingType=null,trainMsg='';
+let pendingType=null,trainMsg='',pendingRm=null,pendingReset=false;
+const noted=()=>!!String(D.note||'').trim();
 /* Entwurf immer mit dem aktuellen Plan abgleichen – eingetragene Werte, eigene Zusatzübungen und entfernte Übungen bleiben erhalten */
 const filled=e=>e.sets.some(s=>s.w!==''||s.r!=='');
 /* Unberührter Entwurf bekommt immer das heutige Datum (sonst würde das Datum des letzten Trainings übernommen) – außer das Datum wurde bewusst gewählt */
@@ -428,6 +429,7 @@ function rTraining(){syncDraft();const opts=[...Object.keys(EX),...Object.keys(S
  ${pendingType?`<div class="msg">Deine Eingaben gehen verloren. <button class="sm" data-act="ctype">Trotzdem zu ${TY[pendingType][0]} wechseln</button> <button class="sm ghost" data-act="ntype">Abbrechen</button></div>`:''}
  <div class="row" style="margin:14px 0 4px"><div><label for="tDate">Datum</label><input type="date" id="tDate" value="${esc(D.date)}"></div></div>
  ${D.ex.map((e,i)=>{const l=lastSets(e.id),bw=isBW(e.id),h0=hintSets(e.id,l,e.sets.filter(x=>!x.wu).length),lw=l?l.wu:[];let ki=0,kw=0;const h=e.sets.map(x=>x.wu?lw[kw++]:h0[ki++]);return `<div class="ex"><div class="exh"><b>${esc(exName(e.id))}</b><button class="sm ghost" data-act="rmex" data-i="${i}" aria-label="Übung entfernen">✕</button></div>
+  ${pendingRm===e?`<div class="msg">Die eingetragenen Sätze dieser Übung gehen verloren. <button class="sm" data-act="rmex" data-i="${i}">Trotzdem entfernen</button> <button class="sm ghost" data-act="nrm">Abbrechen</button></div>`:''}
   <div class="last">${l?`Letztes Mal (${dShort(parse(l.date))}): ${esc(setStr(l.s))}${esc(progStr(e.id,l,D.type))}`:'Noch keine Werte – starte mit einem Gewicht, das du sauber schaffst.'}</div>
   ${bw?`<div class="last">Körpergewicht (${fmt(bodyKg())} kg) wird automatisch gerechnet. Bei „+kg“ nur Zusatzgewicht eintragen – ohne Zusatz leer lassen, mit Unterstützung (Band/Maschine) negativ, z. B. −20.</div>`:''}
   <div class="sets"><span class="h" title="Aufwärmsatz">A</span><span class="h">Satz</span><span class="h">${bw?'+kg':'kg'}</span><span class="h">Wdh.</span><span></span>
@@ -437,6 +439,7 @@ function rTraining(){syncDraft();const opts=[...Object.keys(EX),...Object.keys(S
  <div id="newEx" class="row" style="display:none;margin-top:8px"><div><label for="nxName">Name</label><input id="nxName" placeholder="z. B. Butterfly Maschine"></div><div><label for="nxM">Hauptmuskel</label><select id="nxM">${MG.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div><button data-act="newex" style="flex:0 0 auto">Anlegen</button></div>
  <div style="margin-top:14px"><label for="tNote">Notiz (optional)</label><textarea id="tNote" placeholder="Wie lief's? Schlaf, Energie, Technik …">${esc(D.note)}</textarea></div>
  ${trainMsg?`<div class="msg">${esc(trainMsg)}</div>`:''}
+ ${pendingReset?`<div class="msg">Alle Eingaben dieses Trainings gehen verloren. <button class="sm" data-act="creset">Trotzdem neu laden</button> <button class="sm ghost" data-act="nreset">Abbrechen</button></div>`:''}
  <div class="row" style="margin-top:14px"><button class="pri" data-act="save">Training speichern</button><button class="ghost" data-act="reset" style="flex:0 1 auto">Neu aus Plan laden</button></div>
  <p class="small mut">Eingaben werden laufend als Entwurf gemerkt. Nur Sätze mit Wiederholungen zählen.</p>
  <div class="row" style="margin-top:6px"><div><label for="rBig">Pause Grundübungen (Sek.)</label><input id="rBig" inputmode="numeric" value="${esc(S.settings.restBig)}"></div><div><label for="rIso">Pause Isolation (Sek.)</label><input id="rIso" inputmode="numeric" value="${esc(S.settings.restIso)}"></div></div>
@@ -445,16 +448,21 @@ $('#train').addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){if(f
 $('#train').addEventListener('change',ev=>{const t=ev.target;if(t.dataset.f==='r'&&num(t.value)>0){restAfter(+t.dataset.i,+t.dataset.j);return}if(t.id!=='addEx')return;const v=ev.target.value;if(v==='__new'){$('#newEx').style.display='flex';$('#nxName').focus();return}
  if(v){D.ex.push({id:v,extra:1,sets:[{w:'',r:''},{w:'',r:''},{w:'',r:''}]});saveDraft();rTraining()}});
 $('#train').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const i=+b.dataset.i,j=+b.dataset.j;trainMsg='';
- if(b.dataset.type){const t=b.dataset.type;if(t===D.type)return;if(touched()){pendingType=t}else{D=mkDraft(t);saveDraft()}rTraining();return}
+ /* A26: Rückfragen gelten nur für den direkt folgenden Tipp */const pr=pendingRm,pz=pendingReset;pendingRm=null;pendingReset=false;
+ if(b.dataset.type){const t=b.dataset.type;if(t===D.type)return;if(touched()||noted()){pendingType=t}else{D=mkDraft(t);saveDraft()}rTraining();return}
  switch(b.dataset.act){
  case'ctype':D=mkDraft(pendingType);pendingType=null;saveDraft();break;
  case'ntype':pendingType=null;break;
- case'rmex':{const [e]=D.ex.splice(i,1);if(!e.extra)D.skip=[...(D.skip||[]),e.id];break}
+ case'rmex':{/* A26: Übung mit eingetragenen Sätzen erst nach Rückfrage entfernen */const e0=D.ex[i];if(!e0)break;if(filled(e0)&&pr!==e0){pendingRm=e0;break}
+  const [e]=D.ex.splice(i,1);if(!e.extra)D.skip=[...(D.skip||[]),e.id];break}
+ case'nrm':break;
  case'addset':{const s=D.ex[i].sets,l=s[s.length-1];s.push({w:l&&!l.wu?l.w:'',r:''});D.ex[i].mod=1;break}
  case'rmset':D.ex[i].sets.splice(j,1);D.ex[i].mod=1;break;
  case'wu':{const x=D.ex[i].sets[j];if(x.wu)delete x.wu;else{x.wu=1;/* Satz nachträglich als Aufwärmsatz markiert: seine laufende Pause beenden */if(R&&!R.done&&R.src===restSrc(i,j)){R=null;saveRest();rRest()}}D.ex[i].mod=1;break}
  case'newex':{const n=$('#nxName').value.trim();if(!n)return;const id='c'+Date.now().toString(36);S.custom[id]={n,m:{[$('#nxM').value]:1}};D.ex.push({id,extra:1,sets:[{w:'',r:''},{w:'',r:''},{w:'',r:''}]});save();break}
- case'reset':D=mkDraft(D.type,D.auto);break;
+ case'reset':if(!pz&&(touched()||noted())){pendingReset=true;break}D=mkDraft(D.type,D.auto);break;
+ case'creset':D=mkDraft(D.type,D.auto);break;
+ case'nreset':break;
  case'save':{const sets=[];for(const e of D.ex)for(const s of e.sets)if(num(s.r)>0)sets.push({...(isBW(e.id)?{ex:e.id,w:Math.max(0,bodyKg()+num(s.w)),x:num(s.w),bw:1,r:num(s.r)}:{ex:e.id,w:num(s.w),r:num(s.r)}),...(s.wu?{wu:1}:{})});
   if(!sets.length){trainMsg='Trag mindestens einen Satz mit Wiederholungen ein.';break}
   {const bad=D.ex.find(e=>e.sets.some(x=>num(x.r)>0&&(num(x.r)>200||num(x.w)>1000||(!isBW(e.id)&&num(x.w)<0))));

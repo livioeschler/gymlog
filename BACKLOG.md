@@ -30,6 +30,8 @@ Regeln für die täglichen Durchläufe:
 - [x] A22 (Verlauf erledigt 2026-12-06: „3 Sätze (+1 A) · X kg bewegt“, Volumen ohne Aufwärmsätze; Rückblick per Push offen) Verlauf („N Sätze · X kg bewegt“) und Wochenrückblick per Push zählen Aufwärmsätze (A) noch mit. Verlauf: z. B. „3 Sätze (+1 A)“ – nur Text in der vorhandenen Zeile. Rückblick bräuchte Edge-Function-Deploy → nur zusammen mit einem anderen Edge-Function-Fix.
 - [x] A23 (erledigt 2026-12-06, auch in „Zuletzt:“ auf der Übersicht) „Letztes Mal“-Zeile: Wenn noch nicht alle Sätze das obere Ende des Wdh.-Bereichs erreicht haben, statt nichts „→ Ziel: 8 Wdh. in allen Sätzen“ anhängen (doppelte Progression; gleicher grauer Text wie der Steigerungs-Vorschlag).
 - [x] A25 (erledigt 2026-12-07) Fehler: Nach „Training speichern“ zeigte die Training-Seite (ohne Neuladen der App) weiter den alten Tag mit den alten Werten, obwohl intern schon der nächste Entwurf aktiv war – neue Eingaben landeten bei anderen Übungen als angezeigt. Ursache: Fokus auf dem Speichern-Knopf verhinderte das Neuzeichnen. Jetzt wird das Formular nach dem Speichern und bei jedem Öffnen der Training-Seite neu gezeichnet.
+- [x] A26 (erledigt 2026-12-08) Fehltipps im Training: „Neu aus Plan laden“ und ✕ an einer Übung mit eingetragenen Sätzen fragen erst nach (gleicher Hinweis wie beim Typwechsel); Typwechsel fragt auch bei nur geschriebener Notiz.
+- [ ] A27 Einzelnen Satz mit „−“ löschen geht ohne Rückfrage (nur ein Satz, meist gewollt). Beobachten – falls es Livio passiert: rückgängig machen statt Rückfrage (→ B13).
 - [ ] A24 Wochenrückblick per Push (Edge Function) ohne Aufwärmsätze zählen – erst beim nächsten nötigen Edge-Function-Deploy mitnehmen (Rest von A22).
 - [ ] A17 Wasser beim Zusammenführen: Haben zwei Geräte am selben Tag Wasser eingetragen, gewinnt der Tageswert der neueren Seite (der andere geht verloren). Idee: pro Tag und Gerät speichern und summieren – braucht neues Datenformat, sorgfältig planen.
 - [ ] A5 Code in mehrere Dateien aufteilen (ohne Build-Schritt, ES-Module), Verhalten unverändert.
@@ -52,6 +54,8 @@ Regeln für die täglichen Durchläufe:
 - [x] B11 **FREIGEGEBEN** – erledigt 2026-12-01: Name „Forge“, Logo Tyr-Rune ᛏ. Ursprünglicher Vorschlag: Neuer Name + neues Logo (Wunsch von Livio, 2026-12-01 – „nicht Gymlog“): In einer Zusammenfassung 4–6 Namensvorschläge (kurz, deutsch/englisch, passend zu Krafttraining + Laufen + Ernährung) und 2–3 Logo-Skizzen im Farbschema „Nebel“ zeigen. Erst nach Livios Wahl umsetzen: App-Name im Kopf/Menü, <title>, manifest (name/short_name), Icons (192/512/apple-touch), Mitteilungs-Titel, README. Hinweis an Livio: Icon/Name auf dem Home-Bildschirm aktualisiert sich evtl. erst nach Neu-Hinzufügen.
 
 - [x] B12 **FREIGEGEBEN** – erledigt 2026-12-04: Aufwärmsatz markieren: In jeder Satzzeile im Training ein kleiner Umschalter „A“ (Aufwärmen) links neben der Satznummer; markierte Sätze werden grau dargestellt, zählen nicht in Statistik, Steigerungs-Vorschlag und Fortschritt, und der Pausen-Timer startet danach nicht. Genauer als die automatische 60-%-Regel.
+
+- [ ] B13 „Rückgängig“ im Training: Nach dem Entfernen einer Übung oder eines Satzes erscheint unten für einige Sekunden ein kleiner Hinweis „Übung entfernt · Rückgängig“ (im Stil der Pausen-Leiste), statt vorher zu fragen – schneller im Gym, trotzdem kein Datenverlust.
 
 ## Später – niedrige Priorität (Prio 5, NICHT selbst umsetzen)
 Diese Punkte erst angehen, wenn alle A-Punkte erledigt und alle B-Vorschläge umgesetzt oder von Livio abgelehnt sind.

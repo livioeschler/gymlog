@@ -2,6 +2,12 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-08 – Keine Eingaben mehr durch einen Fehltipp verlieren
+- **Rückfrage vor dem Löschen (A26):** Im Training reichte ein einziger Tipp, um eingetragene Sätze still zu verwerfen: „Neu aus Plan laden“ löschte alle Eingaben des Trainings, das ✕ neben einer Übung ihre Sätze. Jetzt fragt die App vorher nach – im selben Hinweis-Stil wie beim Wechsel zwischen Push/Pull/Legs („… gehen verloren. Trotzdem entfernen / Abbrechen“). Ist noch nichts eingetragen, geht alles wie bisher ohne Rückfrage
+- Auch eine geschriebene Notiz zählt jetzt als Eingabe: Der Wechsel zu einem anderen Tag fragt nach, statt die Notiz still zu löschen
+- **Tests:** 9 neue Prüfungen, jetzt 112 insgesamt
+- Service-Worker-Cache auf gymlog-v40
+
 ## 2026-12-07 – Training-Seite nach dem Speichern wieder richtig
 - **Fehler behoben (A25):** Nach „Training speichern“ blieb die Training-Seite auf dem alten Stand stehen – öffnete man sie (ohne die App neu zu laden) wieder, stand dort z. B. noch der Push-Tag mit den gerade gespeicherten Gewichten, obwohl intern schon der Pull-Tag vorbereitet war. Tippte man dann Werte ein, landeten sie bei anderen Übungen als angezeigt (z. B. Bankdrücken-Feld → Klimmzüge). Ursache: Der Speichern-Knopf hatte noch den Fokus, und die App zeichnet das Formular absichtlich nicht neu, solange man darin tippt. Jetzt wird das Formular nach dem Speichern sofort neu gezeichnet und beim Öffnen der Training-Seite immer aus dem aktuellen Entwurf aufgebaut (nie mitten im Eintippen). Gespeicherte Trainings waren nicht betroffen
 - **Tests:** 4 neue Prüfungen, jetzt 103 insgesamt

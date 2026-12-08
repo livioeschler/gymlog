@@ -452,6 +452,45 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     ok(pg.k === 90, '1 Wiederholung = Gewicht (inkl. Körpergewicht)');
   }
 
+  console.log('Keine Eingaben durch einen Fehltipp verlieren (A26)');
+  {
+    const z = await newPage();
+    await z.evaluate(() => { location.hash = '#training' }); await z.waitForTimeout(200);
+    const id1 = await z.evaluate(() => D.ex[1].id), nEx = await z.evaluate(() => D.ex.length);
+    // leere Übung: ✕ entfernt sofort
+    await z.click('#train button[data-act="rmex"][data-i="1"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate((n) => D.ex.length === n - 1, nEx), 'leere Übung wird ohne Rückfrage entfernt');
+    // Übung mit Werten: erst Rückfrage
+    await z.fill('#train input[data-i="0"][data-j="0"][data-f="w"]', '80');
+    await z.fill('#train input[data-i="0"][data-j="0"][data-f="r"]', '8');
+    await z.click('#train .exh button[data-act="rmex"][data-i="0"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => D.ex[0].sets[0].w === '80' && !!document.querySelector('#train .ex .msg [data-act="rmex"]')), 'Übung mit Sätzen: erst Rückfrage, nichts gelöscht');
+    await z.click('#train .ex .msg [data-act="nrm"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => D.ex[0].sets[0].w === '80' && !document.querySelector('#train .ex .msg')), 'Abbrechen behält die Übung');
+    await z.click('#train .exh button[data-act="rmex"][data-i="0"]'); await z.waitForTimeout(80);
+    const first = await z.evaluate(() => D.ex[0].id);
+    await z.click('#train .ex .msg [data-act="rmex"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate((f) => D.ex[0]?.id !== f && D.skip.includes(f), first), '„Trotzdem entfernen“ entfernt die Übung');
+    // Neu aus Plan laden
+    await z.fill('#train input[data-i="0"][data-j="0"][data-f="w"]', '50');
+    await z.fill('#train input[data-i="0"][data-j="0"][data-f="r"]', '10');
+    await z.click('#train button[data-act="reset"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => touched() && !!document.querySelector('#train [data-act="creset"]')), '„Neu aus Plan laden“ fragt erst nach');
+    await z.click('#train [data-act="nreset"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => touched() && !document.querySelector('#train [data-act="creset"]')), 'Abbrechen behält die Eingaben');
+    await z.click('#train button[data-act="reset"]'); await z.waitForTimeout(80);
+    await z.click('#train [data-act="creset"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate((id1) => !touched() && !(D.skip || []).length && D.ex.some(e => e.id === id1), id1), '„Trotzdem neu laden“ lädt den Plan neu');
+    // leerer Entwurf: sofort neu laden; nur Notiz: Typwechsel fragt nach
+    await z.click('#train button[data-act="reset"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => !document.querySelector('#train [data-act="creset"]')), 'leerer Entwurf wird ohne Rückfrage neu geladen');
+    await z.fill('#tNote', 'Schulter zwickt');
+    const other = await z.evaluate(() => ORDER.find(t => t !== D.type));
+    await z.click(`#train .types button[data-type="${other}"]`); await z.waitForTimeout(80);
+    ok(await z.evaluate((o) => D.type !== o && D.note === 'Schulter zwickt' && !!document.querySelector('#train [data-act="ctype"]'), other), 'Typwechsel mit Notiz fragt erst nach');
+    await z.close();
+  }
+
   console.log('Alle Seiten rendern');
   for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan', 'essen', 'laufen']) {
     await t.evaluate(h => { location.hash = '#' + h }, h); await t.waitForTimeout(120);
