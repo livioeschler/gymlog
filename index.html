@@ -448,11 +448,11 @@ $('#train').addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){if(f
 $('#train').addEventListener('change',ev=>{const t=ev.target;if(t.dataset.f==='r'&&num(t.value)>0){restAfter(+t.dataset.i,+t.dataset.j);return}if(t.id!=='addEx')return;const v=ev.target.value;if(v==='__new'){$('#newEx').style.display='flex';$('#nxName').focus();return}
  if(v){D.ex.push({id:v,extra:1,sets:[{w:'',r:''},{w:'',r:''},{w:'',r:''}]});saveDraft();rTraining()}});
 $('#train').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const i=+b.dataset.i,j=+b.dataset.j;trainMsg='';
- /* A26: Rückfragen gelten nur für den direkt folgenden Tipp */const pr=pendingRm,pz=pendingReset;pendingRm=null;pendingReset=false;
- if(b.dataset.type){const t=b.dataset.type;if(t===D.type)return;if(touched()||noted()){pendingType=t}else{D=mkDraft(t);saveDraft()}rTraining();return}
+ /* A26/A28: Rückfragen gelten nur für den direkt folgenden Tipp (auch der Typwechsel – sonst stand die Frage z. B. nach dem Speichern noch beim neuen Training) */const pr=pendingRm,pz=pendingReset,pt=pendingType;pendingRm=null;pendingReset=false;pendingType=null;
+ if(b.dataset.type){const t=b.dataset.type;if(t!==D.type){if(touched()||noted()){pendingType=t}else{D=mkDraft(t);saveDraft()}}rTraining();return}
  switch(b.dataset.act){
- case'ctype':D=mkDraft(pendingType);pendingType=null;saveDraft();break;
- case'ntype':pendingType=null;break;
+ case'ctype':if(pt&&TY[pt]){D=mkDraft(pt);saveDraft()}break;
+ case'ntype':break;
  case'rmex':{/* A26: Übung mit eingetragenen Sätzen erst nach Rückfrage entfernen */const e0=D.ex[i];if(!e0)break;if(filled(e0)&&pr!==e0){pendingRm=e0;break}
   const [e]=D.ex.splice(i,1);if(!e.extra)D.skip=[...(D.skip||[]),e.id];break}
  case'nrm':break;
@@ -484,7 +484,8 @@ function rHistory(){const ws=sorted();
   <table>${Object.entries(by).map(([id,s])=>`<tr><td>${esc(exName(id))}</td><td>${esc(setStr(s))}</td></tr>`).join('')}</table>
   ${w.note?`<p class="small">${esc(w.note)}</p>`:''}<p><button class="sm ghost" data-del="${esc(w.id)}">${confirmDel===w.id?'Wirklich löschen?':'Löschen'}</button></p></details>`}).join(''):'<div class="empty">Noch keine Trainings. Dein erstes erscheint hier, sobald du es speicherst.</div>')}
 $('#hist').addEventListener('click',ev=>{const b=ev.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
- if(confirmDel===id){S.workouts=S.workouts.filter(w=>w.id!==id);S.deleted.push(id);confirmDel=null;save();renderAll();return}confirmDel=id;b.textContent='Wirklich löschen?'});
+ if(confirmDel===id){S.workouts=S.workouts.filter(w=>w.id!==id);S.deleted.push(id);confirmDel=null;save();renderAll();return}confirmDel=id;
+ /* A29: nur der zuletzt angetippte Knopf fragt „Wirklich löschen?“ – andere zeigen wieder „Löschen“ */for(const x of $('#hist').querySelectorAll('[data-del]'))x.textContent=x.dataset.del===id?'Wirklich löschen?':'Löschen'});
 /* Plan + Erinnerung */
 const WD=['So','Mo','Di','Mi','Do','Fr','Sa'],BY=['SU','MO','TU','WE','TH','FR','SA'];
 const dayOrder=()=>[...S.settings.days].sort((a,b)=>(a+6)%7-(b+6)%7);
@@ -701,6 +702,7 @@ const VIEWS=['start','training','uebersicht','laufen','verlauf','plan','essen'];
 function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'start';$('#pgTitle').textContent=TITLES[v];document.title='Forge – '+TITLES[v];
  if(v==='laufen'&&user&&Date.now()-gaLast>30*60000)syncGarmin();
  for(const x of VIEWS)document.getElementById('v-'+x).classList.toggle('on',x===v);
+ /* A29: Lösch-Rückfrage im Verlauf gilt nicht mehr, sobald man die Seite verlässt */if(v!=='verlauf'&&confirmDel){confirmDel=null;rHistory()}
  if(v==='uebersicht')rProg();
  /* Training-Seite beim Öffnen immer aus dem aktuellen Entwurf zeichnen (z. B. nach Speichern, Plan-Änderung oder Sync) – nie mitten im Eintippen */
  if(v==='training'&&!$('#train').contains(document.activeElement))rTraining();

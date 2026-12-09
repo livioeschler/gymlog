@@ -491,6 +491,43 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await z.close();
   }
 
+  console.log('Veraltete Rückfragen (A28/A29)');
+  {
+    const z = await newPage();
+    await z.evaluate(() => { location.hash = '#training' }); await z.waitForTimeout(200);
+    await z.fill('#train input[data-i="0"][data-j="0"][data-f="w"]', '80');
+    await z.fill('#train input[data-i="0"][data-j="0"][data-f="r"]', '8');
+    const other = await z.evaluate(() => ORDER.find(t => t !== D.type));
+    await z.click(`#train .types button[data-type="${other}"]`); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => !!document.querySelector('#train [data-act="ctype"]')), 'Typwechsel mit Werten fragt nach');
+    await z.click('#train button[data-act="addset"][data-i="0"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => !document.querySelector('#train [data-act="ctype"]') && touched()), 'anderer Tipp schließt die Typwechsel-Frage, Werte bleiben');
+    await z.click(`#train .types button[data-type="${other}"]`); await z.waitForTimeout(80);
+    await z.click('#train button[data-act="save"]'); await z.waitForTimeout(150);
+    await z.evaluate(() => { location.hash = '#training' }); await z.waitForTimeout(200);
+    ok(await z.evaluate(() => S.workouts.length === 1 && !document.querySelector('#train [data-act="ctype"]')), 'nach dem Speichern keine alte Typwechsel-Frage beim neuen Training');
+    const cur = await z.evaluate(() => D.type);
+    await z.fill('#train input[data-i="0"][data-j="0"][data-f="r"]', '5');
+    const o2 = await z.evaluate(() => ORDER.find(t => t !== D.type));
+    await z.click(`#train .types button[data-type="${o2}"]`); await z.waitForTimeout(80);
+    await z.click(`#train .types button[data-type="${cur}"]`); await z.waitForTimeout(80);
+    ok(await z.evaluate((c) => D.type === c && touched() && !document.querySelector('#train [data-act="ctype"]'), cur), 'Tipp auf den aktuellen Tag bricht die Frage ab');
+    // Verlauf: nur der zuletzt angetippte Knopf fragt nach, Seitenwechsel setzt zurück
+    await z.evaluate(() => { S.workouts.push({ id: 'h1', date: '2026-11-01', type: 'push', sets: [{ ex: 'bank', w: 80, r: 8 }] }, { id: 'h2', date: '2026-11-03', type: 'pull', sets: [{ ex: 'klimm', w: 80, r: 8 }] }); renderAll(); location.hash = '#verlauf' }); await z.waitForTimeout(150);
+    await z.evaluate(() => document.querySelectorAll('#hist details').forEach(d => d.open = true));
+    await z.click('#hist [data-del="h1"]'); await z.click('#hist [data-del="h2"]'); await z.waitForTimeout(50);
+    ok(await z.evaluate(() => document.querySelector('#hist [data-del="h1"]').textContent === 'Löschen' && document.querySelector('#hist [data-del="h2"]').textContent === 'Wirklich löschen?' && S.workouts.length === 3), 'nur der zuletzt angetippte Knopf fragt „Wirklich löschen?“');
+    await z.evaluate(() => { location.hash = '#start' }); await z.waitForTimeout(100);
+    await z.evaluate(() => { location.hash = '#verlauf' }); await z.waitForTimeout(100);
+    await z.evaluate(() => document.querySelectorAll('#hist details').forEach(d => d.open = true));
+    ok(await z.evaluate(() => document.querySelector('#hist [data-del="h2"]').textContent === 'Löschen'), 'Seitenwechsel setzt die Lösch-Rückfrage zurück');
+    await z.click('#hist [data-del="h2"]'); await z.waitForTimeout(50);
+    ok(await z.evaluate(() => S.workouts.some(w => w.id === 'h2')), 'erster Tipp löscht nach dem Zurücksetzen nicht');
+    await z.click('#hist [data-del="h2"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => !S.workouts.some(w => w.id === 'h2') && S.deleted.includes('h2')), 'zweiter Tipp löscht');
+    await z.close();
+  }
+
   console.log('Alle Seiten rendern');
   for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan', 'essen', 'laufen']) {
     await t.evaluate(h => { location.hash = '#' + h }, h); await t.waitForTimeout(120);

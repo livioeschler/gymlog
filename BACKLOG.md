@@ -31,6 +31,8 @@ Regeln für die täglichen Durchläufe:
 - [x] A23 (erledigt 2026-12-06, auch in „Zuletzt:“ auf der Übersicht) „Letztes Mal“-Zeile: Wenn noch nicht alle Sätze das obere Ende des Wdh.-Bereichs erreicht haben, statt nichts „→ Ziel: 8 Wdh. in allen Sätzen“ anhängen (doppelte Progression; gleicher grauer Text wie der Steigerungs-Vorschlag).
 - [x] A25 (erledigt 2026-12-07) Fehler: Nach „Training speichern“ zeigte die Training-Seite (ohne Neuladen der App) weiter den alten Tag mit den alten Werten, obwohl intern schon der nächste Entwurf aktiv war – neue Eingaben landeten bei anderen Übungen als angezeigt. Ursache: Fokus auf dem Speichern-Knopf verhinderte das Neuzeichnen. Jetzt wird das Formular nach dem Speichern und bei jedem Öffnen der Training-Seite neu gezeichnet.
 - [x] A26 (erledigt 2026-12-08) Fehltipps im Training: „Neu aus Plan laden“ und ✕ an einer Übung mit eingetragenen Sätzen fragen erst nach (gleicher Hinweis wie beim Typwechsel); Typwechsel fragt auch bei nur geschriebener Notiz.
+- [x] A28 (erledigt 2026-12-09) Fehler: Die Frage „Deine Eingaben gehen verloren – Trotzdem zu Pull wechseln“ blieb stehen, wenn man stattdessen weitertippte oder speicherte, und erschien dann beim neuen, leeren Training. Gilt jetzt wie die Rückfragen aus A26 nur für den direkt folgenden Tipp.
+- [x] A29 (erledigt 2026-12-09) Verlauf: „Wirklich löschen?“ stand nach dem Antippen eines zweiten Trainings weiter beim ersten (dort löschte der nächste Tipp aber nicht) und blieb auch nach einem Seitenwechsel stehen. Jetzt fragt nur der zuletzt angetippte Knopf, beim Verlassen des Verlaufs wird zurückgesetzt.
 - [ ] A27 Einzelnen Satz mit „−“ löschen geht ohne Rückfrage (nur ein Satz, meist gewollt). Beobachten – falls es Livio passiert: rückgängig machen statt Rückfrage (→ B13).
 - [ ] A24 Wochenrückblick per Push (Edge Function) ohne Aufwärmsätze zählen – erst beim nächsten nötigen Edge-Function-Deploy mitnehmen (Rest von A22).
 - [ ] A17 Wasser beim Zusammenführen: Haben zwei Geräte am selben Tag Wasser eingetragen, gewinnt der Tageswert der neueren Seite (der andere geht verloren). Idee: pro Tag und Gerät speichern und summieren – braucht neues Datenformat, sorgfältig planen.
@@ -56,6 +58,8 @@ Regeln für die täglichen Durchläufe:
 - [x] B12 **FREIGEGEBEN** – erledigt 2026-12-04: Aufwärmsatz markieren: In jeder Satzzeile im Training ein kleiner Umschalter „A“ (Aufwärmen) links neben der Satznummer; markierte Sätze werden grau dargestellt, zählen nicht in Statistik, Steigerungs-Vorschlag und Fortschritt, und der Pausen-Timer startet danach nicht. Genauer als die automatische 60-%-Regel.
 
 - [ ] B13 „Rückgängig“ im Training: Nach dem Entfernen einer Übung oder eines Satzes erscheint unten für einige Sekunden ein kleiner Hinweis „Übung entfernt · Rückgängig“ (im Stil der Pausen-Leiste), statt vorher zu fragen – schneller im Gym, trotzdem kein Datenverlust.
+
+- [ ] B14 Notiz pro Übung (z. B. Sitzhöhe, Griffbreite, Kabelhöhe): Unter der „Letztes Mal“-Zeile jeder Übung eine kleine graue Zeile „📝 Sitz 4, Lehne 2“, die man antippt, um sie zu ändern. Bleibt pro Übung gespeichert (nicht pro Training) und erscheint bei jedem Training wieder – spart Herumprobieren an Maschinen.
 
 ## Später – niedrige Priorität (Prio 5, NICHT selbst umsetzen)
 Diese Punkte erst angehen, wenn alle A-Punkte erledigt und alle B-Vorschläge umgesetzt oder von Livio abgelehnt sind.

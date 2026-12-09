@@ -2,6 +2,12 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-09 – Keine veralteten Rückfragen mehr
+- **Typwechsel-Frage (A28):** Tippte man im Training mit eingetragenen Sätzen auf einen anderen Tag (z. B. Pull), erschien „Deine Eingaben gehen verloren – Trotzdem zu Pull wechseln“. Machte man stattdessen einfach weiter oder speicherte das Training, blieb diese Frage stehen – und stand danach sogar beim neuen, leeren Training. Jetzt gilt sie wie die anderen Rückfragen (A26) nur für den direkt folgenden Tipp; jeder andere Tipp oder ein Tipp auf den aktuellen Tag schließt sie, ohne etwas zu verändern
+- **Verlauf (A29):** Hatte man bei einem Training „Löschen“ angetippt und danach bei einem anderen, stand beim ersten weiter „Wirklich löschen?“, obwohl der nächste Tipp dort nicht löschte. Jetzt fragt nur der zuletzt angetippte Knopf nach, und beim Verlassen des Verlaufs wird die Rückfrage zurückgesetzt – ein alter Tipp führt nie später zu einem Löschen mit nur einem Tipp
+- **Tests:** 8 neue Prüfungen, jetzt 120 insgesamt
+- Service-Worker-Cache auf gymlog-v41
+
 ## 2026-12-08 – Keine Eingaben mehr durch einen Fehltipp verlieren
 - **Rückfrage vor dem Löschen (A26):** Im Training reichte ein einziger Tipp, um eingetragene Sätze still zu verwerfen: „Neu aus Plan laden“ löschte alle Eingaben des Trainings, das ✕ neben einer Übung ihre Sätze. Jetzt fragt die App vorher nach – im selben Hinweis-Stil wie beim Wechsel zwischen Push/Pull/Legs („… gehen verloren. Trotzdem entfernen / Abbrechen“). Ist noch nichts eingetragen, geht alles wie bisher ohne Rückfrage
 - Auch eine geschriebene Notiz zählt jetzt als Eingabe: Der Wechsel zu einem anderen Tag fragt nach, statt die Notiz still zu löschen
