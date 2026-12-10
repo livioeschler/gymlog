@@ -2,6 +2,13 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-10 – Kein vergessener Satz mehr, Pausen-Timer nennt die richtige nächste Übung
+- **Wdh. vergessen (A32):** Stand bei einem Satz schon das Gewicht, aber keine Wiederholungen (z. B. Gewicht vor dem Satz eingetippt, Wdh. danach vergessen), fiel dieser Satz beim Speichern still weg – und „Letztes Mal“ sowie der Steigerungs-Vorschlag stimmten beim nächsten Mal nicht. Jetzt fragt „Training speichern“ einmal nach: „Bei „Bankdrücken“ steht in Satz 3 ein Gewicht, aber keine Wdh. …“ mit „Trotzdem speichern / Abbrechen“ (gleicher Hinweis-Stil wie die anderen Rückfragen). Abbrechen lässt alles stehen, damit man die Wdh. nachtragen kann. Leere Aufwärmsätze (A) lösen keine Frage aus
+- **Pausen-Timer (A30):** Nach dem letzten Satz einer Übung nannte die Pausen-Leiste stur die Übung, die im Plan darunter steht – auch wenn die schon erledigt war (z. B. weil ein Gerät besetzt war und die Reihenfolge getauscht wurde). Jetzt steht dort die nächste Übung, die noch offene Sätze hat; übersprungene Übungen weiter oben kommen danach dran. Ist alles erledigt: „letzter Satz geschafft“
+- **Pausen-Timer (A31):** Wurde während einer Pause ein früherer Satz derselben Übung mit „−“ gelöscht, verlor der Timer die Zuordnung zu seinem Satz – eine Korrektur der Wdh. startete die Pause dann neu. Behoben
+- **Tests:** 11 neue Prüfungen, jetzt 131 insgesamt
+- Service-Worker-Cache auf gymlog-v42
+
 ## 2026-12-09 – Keine veralteten Rückfragen mehr
 - **Typwechsel-Frage (A28):** Tippte man im Training mit eingetragenen Sätzen auf einen anderen Tag (z. B. Pull), erschien „Deine Eingaben gehen verloren – Trotzdem zu Pull wechseln“. Machte man stattdessen einfach weiter oder speicherte das Training, blieb diese Frage stehen – und stand danach sogar beim neuen, leeren Training. Jetzt gilt sie wie die anderen Rückfragen (A26) nur für den direkt folgenden Tipp; jeder andere Tipp oder ein Tipp auf den aktuellen Tag schließt sie, ohne etwas zu verändern
 - **Verlauf (A29):** Hatte man bei einem Training „Löschen“ angetippt und danach bei einem anderen, stand beim ersten weiter „Wirklich löschen?“, obwohl der nächste Tipp dort nicht löschte. Jetzt fragt nur der zuletzt angetippte Knopf nach, und beim Verlassen des Verlaufs wird die Rückfrage zurückgesetzt – ein alter Tipp führt nie später zu einem Löschen mit nur einem Tipp

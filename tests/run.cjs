@@ -528,6 +528,54 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await z.close();
   }
 
+  console.log('Gewicht ohne Wdh. (A32), Pausen-Label (A30), Satz löschen (A31)');
+  {
+    const st = { updated: 1000, settings: { restBig: 150, restIso: 90 }, plan: { push: [['bank', 2, '6–8'], ['schraeg', 2, '8–10'], ['seit', 2, '12–15']], pull: [['klimm', 3, '6–10']], legs: [['squat', 3, '6–8']] }, custom: {}, mig: { klimm: 1 },
+      workouts: [{ id: 'p1', date: '2026-11-01', type: 'legs', sets: [{ ex: 'squat', w: 100, r: 8 }] }] };
+    const z = await newPage(st);
+    await z.evaluate(() => { location.hash = '#training' }); await z.waitForTimeout(150);
+    const inp = (i, j, f) => `#train input[data-i="${i}"][data-j="${j}"][data-f="${f}"]`;
+    const done = async (i, j, w, r) => { await z.fill(inp(i, j, 'w'), w); await z.fill(inp(i, j, 'r'), r); await z.press(inp(i, j, 'r'), 'Tab'); await z.waitForTimeout(60) };
+    // Reihenfolge getauscht: erst Schrägbank (Übung 2) komplett, dann Bankdrücken
+    await done(1, 0, '30', '10'); ok(await z.evaluate(() => R && /Schrägbank.*Satz 2/.test(R.label)), 'Pause nennt nächsten Satz derselben Übung');
+    await done(1, 1, '30', '9'); ok(await z.evaluate(() => R && /danach: Seitheben$/.test(R.label)), 'nach letztem Satz: nächste offene Übung');
+    await done(2, 0, '10', '15'); await done(2, 1, '10', '14');
+    ok(await z.evaluate(() => R && /danach: Bankdrücken$/.test(R.label)), 'übersprungene Übung weiter oben wird danach genannt');
+    await done(0, 0, '80', '8'); await done(0, 1, '80', '8');
+    ok(await z.evaluate(() => R && R.label === 'Pause · letzter Satz geschafft'), 'alles erledigt: „letzter Satz geschafft“');
+    // A31: früheren Satz löschen – Pause rückt mit, Korrektur startet sie nicht neu
+    await z.evaluate(() => { R = null; saveRest(); D.ex[0].sets.push({ w: '', r: '' }); rTraining() }); await z.waitForTimeout(50);
+    await done(0, 2, '80', '7'); const e3 = await z.evaluate(() => R && R.src === 'bank|2' && R.end);
+    await z.click('#train button[data-act="rmset"][data-i="0"][data-j="0"]'); await z.waitForTimeout(60);
+    ok(!!e3 && await z.evaluate(() => R && R.src === 'bank|1'), 'Satz davor gelöscht: Pause gehört weiter zum selben Satz');
+    await z.evaluate(() => { R.end -= 20000; saveRest() });
+    await z.fill(inp(0, 1, 'r'), '6'); await z.press(inp(0, 1, 'r'), 'Tab'); await z.waitForTimeout(60);
+    ok(await z.evaluate(e => R && R.end === e - 20000, e3), 'Korrektur danach startet die Pause nicht neu');
+    // A32: Gewicht ohne Wdh.
+    await z.evaluate(() => { D.ex[0].sets.push({ w: '80', r: '' }); D.ex[2].sets.push({ w: '10', r: '' }); rTraining() });
+    await z.click('#train button[data-act="save"]'); await z.waitForTimeout(100);
+    const [m, nw] = await z.evaluate(() => [[...document.querySelectorAll('#train .msg')].map(x => x.textContent).join('|'), S.workouts.length]);
+    ok(/Bankdrücken.*Satz 3.*keine Wdh\..*1 weiteren Satz/.test(m) && nw === 1, 'Rückfrage nennt Übung und Satz, nichts gespeichert');
+    await z.click('#train [data-act="nsave"]'); await z.waitForTimeout(60);
+    ok(await z.evaluate(() => S.workouts.length === 1 && !document.querySelector('#train [data-act="csave"]') && D.ex[0].sets[2].w === '80'), 'Abbrechen: Eingaben bleiben, Wdh. nachtragen möglich');
+    await z.fill(inp(0, 2, 'r'), '6');
+    await z.click('#train button[data-act="addset"][data-i="0"]'); await z.waitForTimeout(60);
+    await z.click('#train button[data-act="save"]'); await z.waitForTimeout(60);
+    await z.fill(inp(1, 0, 'r'), '11'); await z.waitForTimeout(30);
+    await z.click('#train button[data-act="addset"][data-i="1"]'); await z.waitForTimeout(60);
+    ok(await z.evaluate(() => !document.querySelector('#train [data-act="csave"]')), 'Rückfrage gilt nur für den nächsten Tipp');
+    await z.click('#train button[data-act="save"]'); await z.waitForTimeout(60);
+    await z.click('#train [data-act="csave"]'); await z.waitForTimeout(150);
+    const w = await z.evaluate(() => S.workouts.find(x => x.type === 'push'));
+    ok(w && w.sets.filter(x => x.ex === 'bank').length === 3 && w.sets.filter(x => x.ex === 'seit').length === 2, '„Trotzdem speichern“ speichert die Sätze mit Wdh.');
+    // Aufwärmsatz mit Gewicht ohne Wdh. fragt nicht
+    await z.evaluate(() => { location.hash = '#training' }); await z.waitForTimeout(150);
+    await z.evaluate(() => { D.ex[0].sets[0] = { w: '40', r: '', wu: 1 }; D.ex[0].sets[1] = { w: '80', r: '8' }; D.ex[0].mod = 1; rTraining() });
+    await z.click('#train button[data-act="save"]'); await z.waitForTimeout(150);
+    ok(await z.evaluate(() => S.workouts.length === 3), 'leerer Aufwärmsatz mit Gewicht: keine Rückfrage');
+    await z.close();
+  }
+
   console.log('Alle Seiten rendern');
   for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan', 'essen', 'laufen']) {
     await t.evaluate(h => { location.hash = '#' + h }, h); await t.waitForTimeout(120);
