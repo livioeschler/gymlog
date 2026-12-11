@@ -2,6 +2,12 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-11 – Wasser geht beim Synchronisieren nicht mehr verloren, Pausen-Leiste nach Satz löschen richtig
+- **Wasser (A17):** Beim Zusammenführen zweier Geräte gewann bisher der Wasserstand der Seite, auf der zuletzt *irgendetwas* geändert wurde. Beispiel: Auf dem Handy 1,5 l eingetragen, danach auf dem Laptop (der noch 0,5 l von heute kannte) nur den Plan geändert → nach dem Synchronisieren stand wieder 0,5 l da, und die Wasser-Erinnerung meldete sich unnötig. Jetzt merkt sich die App pro Tag, wann das Wasser zuletzt geändert wurde, und dieser Wert gewinnt – auch Korrekturen nach unten (−250 ml). Neues optionales Feld `wst` (Tag → Zeitpunkt); das Wasser selbst bleibt im bisherigen Format, die Edge Function und alte Backups funktionieren unverändert
+- **Pausen-Timer (A34):** Wurde während einer Pause ein früherer Satz derselben Übung gelöscht, stand in der Leiste weiter „danach: Satz 4“, obwohl jetzt Satz 3 dran war (Rest von A31). Jetzt wird der Text neu berechnet – auch wenn der letzte leere Satz gelöscht wird (dann steht die nächste Übung da). Löscht man genau den Satz, zu dem die Pause gehört (z. B. versehentlich eingetragen), läuft die Pause weiter, und der nächste eingetragene Satz startet wie gewohnt eine neue Pause (vorher startete er keine)
+- **Tests:** 13 neue Prüfungen, jetzt 144 insgesamt
+- Service-Worker-Cache auf gymlog-v43
+
 ## 2026-12-10 – Kein vergessener Satz mehr, Pausen-Timer nennt die richtige nächste Übung
 - **Wdh. vergessen (A32):** Stand bei einem Satz schon das Gewicht, aber keine Wiederholungen (z. B. Gewicht vor dem Satz eingetippt, Wdh. danach vergessen), fiel dieser Satz beim Speichern still weg – und „Letztes Mal“ sowie der Steigerungs-Vorschlag stimmten beim nächsten Mal nicht. Jetzt fragt „Training speichern“ einmal nach: „Bei „Bankdrücken“ steht in Satz 3 ein Gewicht, aber keine Wdh. …“ mit „Trotzdem speichern / Abbrechen“ (gleicher Hinweis-Stil wie die anderen Rückfragen). Abbrechen lässt alles stehen, damit man die Wdh. nachtragen kann. Leere Aufwärmsätze (A) lösen keine Frage aus
 - **Pausen-Timer (A30):** Nach dem letzten Satz einer Übung nannte die Pausen-Leiste stur die Übung, die im Plan darunter steht – auch wenn die schon erledigt war (z. B. weil ein Gerät besetzt war und die Reihenfolge getauscht wurde). Jetzt steht dort die nächste Übung, die noch offene Sätze hat; übersprungene Übungen weiter oben kommen danach dran. Ist alles erledigt: „letzter Satz geschafft“

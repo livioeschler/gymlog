@@ -576,6 +576,68 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await z.close();
   }
 
+  console.log('Wasser pro Tag zusammenführen (A17)');
+  {
+    const wm = await page.evaluate(() => {
+      const base = norm(clone(DEF)); base.st = { settings: 100, plan: 100 };
+      // Handy: heute 1500 ml um 5000 eingetragen, ältere Gesamt-Änderung; Laptop: später nur Plan geändert, Wasser von heute veraltet (500 ml um 2000)
+      const P = clone(base); P.water = { '2026-12-10': 2000, '2026-12-11': 1500 }; P.wst = { '2026-12-11': 5000 }; P.updated = 5000;
+      const L = clone(base); L.water = { '2026-12-11': 500, '2026-12-09': 1000 }; L.wst = { '2026-12-11': 2000 }; L.updated = 9000; L.st.plan = 9000;
+      const pl = merge(P, L), lp = merge(L, P);
+      // Wasser reduziert (Korrektur) auf dem neueren Stempel gewinnt auch, wenn der Wert kleiner ist
+      const K = clone(base); K.water = { '2026-12-11': 750 }; K.wst = { '2026-12-11': 6000 }; K.updated = 6000;
+      const kp = merge(P, K);
+      // Ohne Zeitstempel: wie bisher die neuere Seite
+      const O1 = clone(base); O1.water = { '2026-12-11': 300 }; O1.updated = 100; const O2 = clone(base); O2.water = { '2026-12-11': 900 }; O2.updated = 200;
+      const oo = merge(O1, O2);
+      const n = norm({ ...clone(DEF), wst: [1, 2] });
+      return { pl: pl.water, lp: lp.water, wst: pl.wst, kp: kp.water['2026-12-11'], oo: oo.water['2026-12-11'], arr: n.wst && !Array.isArray(n.wst), old: norm(clone(DEF)).wst };
+    });
+    ok(wm.pl['2026-12-11'] === 1500 && wm.lp['2026-12-11'] === 1500, 'zuletzt geänderter Tageswert gewinnt, auch wenn die andere Seite neuer ist');
+    ok(wm.pl['2026-12-10'] === 2000 && wm.pl['2026-12-09'] === 1000 && wm.wst['2026-12-11'] === 5000, 'Tage nur auf einer Seite bleiben, Zeitstempel = neuester');
+    ok(wm.kp === 750, 'spätere Korrektur nach unten gewinnt');
+    ok(wm.oo === 900, 'ohne Zeitstempel: neuere Seite wie bisher');
+    ok(wm.arr && wm.old && typeof wm.old === 'object', 'norm() setzt wst als Objekt (alte und kaputte Daten)');
+    const wp = await newPage();
+    await wp.evaluate(() => { location.hash = '#essen' }); await wp.waitForTimeout(150);
+    const before = Date.now();
+    await wp.click('#water [data-w]'); await wp.waitForTimeout(80);
+    const wr = await wp.evaluate(() => { const t = iso(new Date()); return [S.water[t], S.wst[t], JSON.parse(localStorage.getItem('gymlog-state')).wst[t]] });
+    ok(wr[0] > 0 && wr[1] >= before && wr[2] === wr[1], 'Wasser-Knopf setzt Tageswert und Zeitstempel (gespeichert)');
+    await wp.close();
+  }
+
+  console.log('Pausen-Timer: Satz löschen (A34)');
+  {
+    const st = { updated: 1000, settings: { restBig: 150, restIso: 90 }, plan: { push: [['bank', 3, '6–8'], ['seit', 2, '12–15']], pull: [['klimm', 3, '6–10']], legs: [['squat', 3, '6–8']] }, custom: {}, mig: { klimm: 1 },
+      workouts: [{ id: 'p1', date: '2026-11-01', type: 'legs', sets: [{ ex: 'squat', w: 100, r: 8 }] }] };
+    const z = await newPage(st);
+    await z.evaluate(() => { location.hash = '#training' }); await z.waitForTimeout(150);
+    const inp = (i, j, f) => `#train input[data-i="${i}"][data-j="${j}"][data-f="${f}"]`;
+    const done = async (i, j, w, r) => { await z.fill(inp(i, j, 'w'), w); await z.fill(inp(i, j, 'r'), r); await z.press(inp(i, j, 'r'), 'Tab'); await z.waitForTimeout(60) };
+    await done(0, 0, '80', '8'); await done(0, 1, '80', '8');
+    ok(await z.evaluate(() => R && R.src === 'bank|1' && /Bankdrücken, Satz 3$/.test(R.label)), 'Pause nach Satz 2: danach Satz 3');
+    await z.click('#train button[data-act="rmset"][data-i="0"][data-j="0"]'); await z.waitForTimeout(60);
+    ok(await z.evaluate(() => R && R.src === 'bank|0' && /Bankdrücken, Satz 2$/.test(R.label) && document.querySelector('#rest .rl').textContent === R.label), 'früherer Satz gelöscht: „danach: Satz 2“ statt Satz 3 (auch in der Leiste)');
+    const end0 = await z.evaluate(() => { R.end -= 30000; saveRest(); return R.end });
+    // genau den Satz löschen, zu dem die Pause gehört (z. B. versehentlich eingetragen): Pause läuft weiter, nächster Satz startet neue Pause
+    await z.click('#train button[data-act="rmset"][data-i="0"][data-j="0"]'); await z.waitForTimeout(60);
+    ok(await z.evaluate(e => R && R.end === e && R.src === 'bank|-1' && /Bankdrücken, Satz 1$/.test(R.label), end0), 'Satz der Pause gelöscht: Pause läuft weiter, danach Satz 1');
+    await done(0, 0, '80', '7');
+    ok(await z.evaluate(e => R && R.src === 'bank|0' && R.end > e + 20000, end0), 'neu eingetragener Satz startet eine neue Pause');
+    // letzten (leeren) Satz der Übung löschen: Leiste nennt die nächste Übung
+    await z.evaluate(() => { D.ex[0].sets.push({ w: '', r: '' }, { w: '', r: '' }); rTraining() }); await z.waitForTimeout(40);
+    await done(0, 1, '80', '7');
+    ok(await z.evaluate(() => /Bankdrücken, Satz 3$/.test(R.label)), 'vorher: danach Satz 3');
+    await z.click('#train button[data-act="rmset"][data-i="0"][data-j="2"]'); await z.waitForTimeout(60);
+    ok(await z.evaluate(() => R && R.src === 'bank|1' && /danach: Seitheben$/.test(R.label)), 'leeren letzten Satz gelöscht: danach nächste Übung');
+    // Satz einer anderen Übung löschen ändert nichts
+    const r0 = await z.evaluate(() => JSON.stringify(R));
+    await z.click('#train button[data-act="rmset"][data-i="1"][data-j="1"]'); await z.waitForTimeout(60);
+    ok(await z.evaluate(r => JSON.stringify(R) === r, r0), 'Satz einer anderen Übung löschen: Pause unverändert');
+    await z.close();
+  }
+
   console.log('Alle Seiten rendern');
   for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan', 'essen', 'laufen']) {
     await t.evaluate(h => { location.hash = '#' + h }, h); await t.waitForTimeout(120);

@@ -39,7 +39,8 @@ Regeln für die täglichen Durchläufe:
 - [ ] A33 Idee: Stillstand erkennen – hat sich eine Übung über 3 Trainings weder im Gewicht noch in den Wdh. verbessert, in der vorhandenen „Letztes Mal“-Zeile statt des Ziels z. B. „→ seit 3 Trainings gleich – Schlaf/Essen prüfen oder Gewicht kurz −10 %“ anhängen (nur grauer Text). Vorher mit Livio klären, ob er so einen Hinweis will.
 - [ ] A27 Einzelnen Satz mit „−“ löschen geht ohne Rückfrage (nur ein Satz, meist gewollt). Beobachten – falls es Livio passiert: rückgängig machen statt Rückfrage (→ B13).
 - [ ] A24 Wochenrückblick per Push (Edge Function) ohne Aufwärmsätze zählen – erst beim nächsten nötigen Edge-Function-Deploy mitnehmen (Rest von A22).
-- [ ] A17 Wasser beim Zusammenführen: Haben zwei Geräte am selben Tag Wasser eingetragen, gewinnt der Tageswert der neueren Seite (der andere geht verloren). Idee: pro Tag und Gerät speichern und summieren – braucht neues Datenformat, sorgfältig planen.
+- [x] A17 (erledigt 2026-12-11, ohne neues Wasser-Format) Wasser beim Zusammenführen: Bisher gewann der Tageswert der Seite, auf der *irgendetwas* zuletzt geändert wurde – ein Gerät mit veraltetem Wasserstand von heute (z. B. Laptop, auf dem nur der Plan geändert wurde) konnte die Einträge vom Handy überschreiben. Jetzt hat jeder Tag einen eigenen Zeitstempel (`wst`), die zuletzt geänderte Seite gewinnt pro Tag. Gleichzeitiges Eintragen auf zwei Geräten ohne Internet am selben Tag wird weiterhin nicht summiert (selten).
+- [x] A34 (erledigt 2026-12-11) Pausen-Timer: Satz löschen während der Pause – „danach: Satz …“ wird neu berechnet (stand nach A31 eine Nummer zu hoch); wird genau der Satz der Pause gelöscht, startet der nächste eingetragene Satz eine neue Pause (vorher nicht).
 - [ ] A5 Code in mehrere Dateien aufteilen (ohne Build-Schritt, ES-Module), Verhalten unverändert.
 
 ## B – braucht Go (Design)
@@ -64,6 +65,8 @@ Regeln für die täglichen Durchläufe:
 - [ ] B13 „Rückgängig“ im Training: Nach dem Entfernen einer Übung oder eines Satzes erscheint unten für einige Sekunden ein kleiner Hinweis „Übung entfernt · Rückgängig“ (im Stil der Pausen-Leiste), statt vorher zu fragen – schneller im Gym, trotzdem kein Datenverlust.
 
 - [ ] B14 Notiz pro Übung (z. B. Sitzhöhe, Griffbreite, Kabelhöhe): Unter der „Letztes Mal“-Zeile jeder Übung eine kleine graue Zeile „📝 Sitz 4, Lehne 2“, die man antippt, um sie zu ändern. Bleibt pro Übung gespeichert (nicht pro Training) und erscheint bei jedem Training wieder – spart Herumprobieren an Maschinen.
+
+- [ ] B15 Reihenfolge im Training ändern (Gerät besetzt): In der Kopfzeile jeder Übung im Training zwei kleine Pfeile ↑ ↓ neben dem ✕, die die Übung für dieses Training nach oben/unten schieben (der Plan bleibt unverändert). Der Pausen-Timer nennt danach automatisch die neue Reihenfolge.
 
 ## Später – niedrige Priorität (Prio 5, NICHT selbst umsetzen)
 Diese Punkte erst angehen, wenn alle A-Punkte erledigt und alle B-Vorschläge umgesetzt oder von Livio abgelehnt sind.

@@ -233,14 +233,14 @@ const DEF={updated:0,settings:{days:[1,3,5],time:'18:00',alarm:30,sex:'m',age:25
   legs:[['squat',4,'6–8'],['rdl',3,'8–10'],['press',3,'10–12'],['lc',3,'10–12'],['calf',4,'12–15'],['crunch',3,'12–15']]},custom:{},workouts:[]};
 const clone=o=>JSON.parse(JSON.stringify(o));
 const SECS=['settings','plan'];
-const norm=s=>{if(!s||!s.plan)s=clone(DEF);s.settings={...DEF.settings,...s.settings};s.custom=s.custom||{};s.workouts=s.workouts||[];s.deleted=s.deleted||[];s.water=s.water||{};s.mig=s.mig||{};
+const norm=s=>{if(!s||!s.plan)s=clone(DEF);s.settings={...DEF.settings,...s.settings};s.custom=s.custom||{};s.workouts=s.workouts||[];s.deleted=s.deleted||[];s.water=s.water||{};s.wst=s.wst||{};s.mig=s.mig||{};
  /* Zeitstempel je Bereich (Einstellungen/Plan) für die Synchronisierung; ältere Daten: Stand = updated */
  if(!s.st||typeof s.st!=='object')s.st={};for(const k of SECS)if(typeof s.st[k]!=='number')s.st[k]=s.updated||0;
  /* Robustheit: fehlende Plan-Tage oder kaputte Einträge (z. B. aus einer fremden Datei) dürfen die App nicht lahmlegen */
  if(typeof s.plan!=='object'||Array.isArray(s.plan))s.plan=clone(DEF.plan);for(const t of ORDER)if(!Array.isArray(s.plan[t]))s.plan[t]=clone(DEF.plan[t]);
  for(const t of ORDER)s.plan[t]=s.plan[t].filter(r=>Array.isArray(r)&&typeof r[0]==='string');
  if(!Array.isArray(s.settings.days))s.settings.days=[...DEF.settings.days];if(!Array.isArray(s.workouts))s.workouts=[];if(!Array.isArray(s.deleted))s.deleted=[];
- if(typeof s.custom!=='object'||Array.isArray(s.custom))s.custom={};if(typeof s.water!=='object'||Array.isArray(s.water))s.water={};
+ if(typeof s.custom!=='object'||Array.isArray(s.custom))s.custom={};if(typeof s.water!=='object'||Array.isArray(s.water))s.water={};if(typeof s.wst!=='object'||Array.isArray(s.wst))s.wst={};
  s.workouts=s.workouts.filter(w=>w&&typeof w==='object');for(const w of s.workouts)if(!Array.isArray(w.sets))w.sets=[];
  if(!s.mig.klimm){for(const t of Object.keys(s.plan))s.plan[t]=s.plan[t].map(r=>r[0]==='lat'?['klimm',r[1],r[2]]:r);s.mig.klimm=1}
  return s};
@@ -313,9 +313,10 @@ const restSrc=(i,j)=>`${D.ex[i]?.id}|${j}`;
 /* A30: nach dem letzten Satz einer Übung die nächste Übung nennen, die noch offene Sätze hat – erst die folgenden, dann übersprungene weiter oben
    (z. B. Gerät war besetzt und die Reihenfolge wurde getauscht); fertige Übungen werden übersprungen */
 const nextOpen=i=>{const open=e=>e.sets.some(x=>!x.wu&&!(num(x.r)>0));for(let k=1;k<D.ex.length;k++){const n=D.ex[(i+k)%D.ex.length];if(n&&open(n))return n}return null};
+function restLabel(i,j){const e=D.ex[i];if(j+1<e.sets.length)return`Pause · danach: ${exName(e.id)}, Satz ${j+2}`;const n=nextOpen(i);return n?`Pause · danach: ${exName(n.id)}`:'Pause · letzter Satz geschafft'}
 function restAfter(i,j){const e=D.ex[i];if(!e||e.sets[j]?.wu)return;if(e.sets.slice(j+1).some(x=>num(x.r)>0))return;if(R&&!R.done&&R.src===restSrc(i,j))return;
  const sec=Math.round(num(isBig(e.id)?S.settings.restBig:S.settings.restIso));if(!(sec>0))return;
- let label;if(j+1<e.sets.length)label=`Pause · danach: ${exName(e.id)}, Satz ${j+2}`;else{const n=nextOpen(i);label=n?`Pause · danach: ${exName(n.id)}`:'Pause · letzter Satz geschafft'}
+ const label=restLabel(i,j);
  try{aCtx=aCtx||new(window.AudioContext||window.webkitAudioContext)();aCtx.resume&&aCtx.resume()}catch(e){}
  R={end:Date.now()+sec*1000,total:sec,label,src:restSrc(i,j)};saveRest();rRest()}
 function rRest(){const el=$('#rest');clearInterval(rTick);rTick=null;if(!R){el.hidden=true;el.classList.remove('done');return}
@@ -461,7 +462,9 @@ $('#train').addEventListener('click',ev=>{const b=ev.target.closest('button');if
   const [e]=D.ex.splice(i,1);if(!e.extra)D.skip=[...(D.skip||[]),e.id];break}
  case'nrm':break;
  case'addset':{const s=D.ex[i].sets,l=s[s.length-1];s.push({w:l&&!l.wu?l.w:'',r:''});D.ex[i].mod=1;break}
- case'rmset':{D.ex[i].sets.splice(j,1);D.ex[i].mod=1;/* A31: Pause merkt sich den Satz per Nummer – nach dem Löschen eines früheren Satzes mitrücken */const sp=R&&!R.done&&String(R.src||'').split('|');if(sp&&sp[0]===D.ex[i].id&&+sp[1]>j){R.src=restSrc(i,+sp[1]-1);saveRest()}break}
+ case'rmset':{D.ex[i].sets.splice(j,1);D.ex[i].mod=1;/* A31/A34: Pause merkt sich den Satz per Nummer – nach dem Löschen eines Satzes derselben Übung mitrücken und „danach: Satz …“ neu berechnen.
+   Wird genau der Satz gelöscht, zu dem die Pause gehört, läuft sie weiter, gehört aber zum Satz davor – der nächste eingetragene Satz startet dann eine neue Pause */
+  const sp=R&&!R.done&&String(R.src||'').split('|');if(sp&&sp[0]===D.ex[i].id){let k=+sp[1];if(k>=j)k--;R.src=restSrc(i,k);R.label=restLabel(i,k);saveRest();rRest()}break}
  case'wu':{const x=D.ex[i].sets[j];if(x.wu)delete x.wu;else{x.wu=1;/* Satz nachträglich als Aufwärmsatz markiert: seine laufende Pause beenden */if(R&&!R.done&&R.src===restSrc(i,j)){R=null;saveRest();rRest()}}D.ex[i].mod=1;break}
  case'newex':{const n=$('#nxName').value.trim();if(!n)return;const id='c'+Date.now().toString(36);S.custom[id]={n,m:{[$('#nxM').value]:1}};D.ex.push({id,extra:1,sets:[{w:'',r:''},{w:'',r:''},{w:'',r:''}]});save();break}
  case'reset':if(!pz&&(touched()||noted())){pendingReset=true;break}D=mkDraft(D.type,D.auto);break;
@@ -650,7 +653,9 @@ function rStart(){rWeek();const t=iso(new Date()),ml=(S.water||{})[t]||0,g=water
  $('#runMini').innerHTML=`<h3>Letzter Lauf</h3>${r?`<p style="margin:6px 0 4px"><b style="font:700 30px/1 'Barlow Condensed',sans-serif">${fmt(r.data.distance/1000)} km</b> <span class="small mut">${esc(runDate(r))}</span></p>
  <p class="small mut" style="margin:0">${esc(dur(r.data.duration))} · ${esc(pace(r))}${r.data.avg_hr?` · Ø ${Math.round(r.data.avg_hr)} bpm`:''}</p>`:'<p class="small mut" style="margin:6px 0 0">Noch keine Läufe – verbinde Garmin unter Laufen.</p>'}
  <p class="small" style="margin:8px 0 0"><a href="#laufen">Alle Aktivitäten</a></p>`}
-$('#waterMini').addEventListener('click',ev=>{const b=ev.target.closest('[data-w]');if(!b)return;const t=iso(new Date());S.water=S.water||{};S.water[t]=Math.max(0,(S.water[t]||0)+ +b.dataset.w);save();rWater();rStart()});
+/* A17: jede Wasser-Änderung bekommt einen Zeitstempel pro Tag (wst) – beim Zusammenführen gewinnt pro Tag die zuletzt geänderte Seite */
+function addWater(ml){const t=iso(new Date());S.water=S.water||{};S.wst=S.wst||{};S.water[t]=Math.max(0,(S.water[t]||0)+ml);S.wst[t]=Date.now();save();rWater();rStart()}
+$('#waterMini').addEventListener('click',ev=>{const b=ev.target.closest('[data-w]');if(!b)return;addWater(+b.dataset.w)});
 /* Laufen (Garmin) */
 const LG='gymlog-garmin',LGT='gymlog-garmin-t';
 let GA=[];try{GA=JSON.parse(localStorage.getItem(LG))||[]}catch(e){}
@@ -743,7 +748,7 @@ function rWater(){S.water=S.water||{};const t=iso(new Date()),ml=S.water[t]||0,g
  <label class="sw" style="margin-top:12px"><input type="checkbox" id="wAdapt" ${S.settings.waterAdapt!==false?'checked':''}><span><b>Ziel lernt mit</b><br><span class="small mut">Trinkst du regelmäßig mehr, steigt das Ziel langsam mit (Durchschnitt der letzten 14 Tage, max. 5 l). Trinkst du wieder weniger, sinkt es zurück – nie unter den Grundwert.</span></span></label>
  <p class="small mut">Grundwert: 35 ml pro kg Körpergewicht, an Trainingstagen +0,5 l. Ein eigenes Ziel oben ersetzt die automatische Berechnung.</p>
  <p class="small mut">Wasser-Erinnerung: <b>${rem().water.on?'an':'aus'}</b> – einstellen unter <a href="#plan">Plan &amp; Erinnerung</a>.</p>`}
-$('#water').addEventListener('click',ev=>{const b=ev.target.closest('[data-w]');if(!b)return;const t=iso(new Date());S.water=S.water||{};S.water[t]=Math.max(0,(S.water[t]||0)+ +b.dataset.w);save();rWater();rStart()});
+$('#water').addEventListener('click',ev=>{const b=ev.target.closest('[data-w]');if(!b)return;addWater(+b.dataset.w)});
 $('#water').addEventListener('change',ev=>{if(ev.target.id==='wAdapt'){S.settings.waterAdapt=ev.target.checked;save();rWater();return}if(ev.target.id!=='wCustom')return;S.settings.waterCustom=num(ev.target.value)||0;save();rWater()});
 /* Push-Erinnerungen */
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
@@ -781,10 +786,13 @@ const dirty=()=>{try{return localStorage.getItem(LDIRTY)==='1'}catch(e){return f
 function merge(a,b){const del=[...new Set([...(a.deleted||[]),...(b.deleted||[])])],ds=new Set(del),m=new Map();
  for(const w of [...(b.workouts||[]),...(a.workouts||[])])m.set(w.id,w);
  const newer=(a.updated||0)>=(b.updated||0)?a:b;
- const older=newer===a?b:a;
  /* Einstellungen und Plan einzeln: der zuletzt geänderte Bereich gewinnt (bei Gleichstand die neuere Seite) */
  const secs={},st={};for(const k of SECS){const ta=a.st?.[k]??a.updated??0,tb=b.st?.[k]??b.updated??0,src=ta===tb?newer:(ta>tb?a:b);if(src[k]!==undefined)secs[k]=clone(src[k]);st[k]=Math.max(ta,tb)}
- return norm({...newer,...secs,st,water:{...(older.water||{}),...(newer.water||{})},custom:{...(b.custom||{}),...(a.custom||{})},deleted:del,workouts:[...m.values()].filter(w=>!ds.has(w.id)),updated:Math.max(a.updated||0,b.updated||0)})}
+ /* A17 Wasser pro Tag: zuletzt geänderter Tageswert gewinnt (Zeitstempel wst); ohne Zeitstempel auf beiden Seiten wie bisher die neuere Seite */
+ const wa=a.water||{},wb=b.water||{},sa=a.wst||{},sb2=b.wst||{},water={},wst={};
+ for(const d of new Set([...Object.keys(wa),...Object.keys(wb)])){const ta=+sa[d]||0,tb=+sb2[d]||0;
+  water[d]=!(d in wb)?wa[d]:!(d in wa)?wb[d]:ta===tb?(newer===a?wa[d]:wb[d]):ta>tb?wa[d]:wb[d];if(ta||tb)wst[d]=Math.max(ta,tb)}
+ return norm({...newer,...secs,st,water,wst,custom:{...(b.custom||{}),...(a.custom||{})},deleted:del,workouts:[...m.values()].filter(w=>!ds.has(w.id)),updated:Math.max(a.updated||0,b.updated||0)})}
 const sig=x=>`${x.updated||0}|${x.workouts.length}|${(x.deleted||[]).length}|${Object.keys(x.water||{}).length}|${SECS.map(k=>x.st?.[k]||0).join('|')}`;
 async function sync(){if(!sb||!user)return;if(!navigator.onLine){status('Offline gespeichert – wird später synchronisiert');return}
  if(syncing){again=true;return}syncing=true;
