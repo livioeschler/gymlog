@@ -159,6 +159,42 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     ok(await sp.evaluate(() => S.workouts.length === 0 && window.__remote.workouts.some(w => w.id === 'offl1')), 'synchronisiert: Abmelden leert das Gerät, Server behält alles');
     await ctx.close();
   }
+  console.log('Backup einspielen: auf dem Server gelöschtes Training zurückholen');
+  {
+    // Gerät kennt die Löschung noch nicht (anderes Gerät hat gelöscht), Server hat sie schon
+    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    const W = (id, d) => ({ id, date: d, type: 'push', sets: [{ ex: 'bank', w: 80, r: 8 }] });
+    const base = { settings: { weight: 80 }, plan: { push: [['bank', 4, '6–8']], pull: [['klimm', 4, '6–10']], legs: [['squat', 4, '6–8']] }, custom: {}, mig: { klimm: 1 } };
+    const local = { ...clone2(base), updated: 1000, workouts: [W('a1', '2026-11-01'), W('a2', '2026-11-03')] };
+    const remote = { ...clone2(base), updated: 2000, deleted: ['a2'], workouts: [W('a1', '2026-11-01'), W('a3', '2026-11-05')] };
+    await ctx.addInitScript(([l, r]) => {
+      if (!sessionStorage.getItem('seeded')) { localStorage.setItem('gymlog-state', l); sessionStorage.setItem('seeded', '1'); window.__first = 1 }
+      window.__remote = JSON.parse(r);
+      const q = (t) => { const b = { select() { return b }, eq() { return b }, order() { return b }, limit() { return b }, delete() { return b },
+        maybeSingle() { return Promise.resolve({ data: t === 'gymlog_state' && window.__remote ? { data: JSON.parse(JSON.stringify(window.__remote)) } : null, error: null }) },
+        upsert(row) { if (t === 'gymlog_state') window.__remote = JSON.parse(JSON.stringify(row.data)); return Promise.resolve({ error: null }) },
+        then(res) { return Promise.resolve({ data: [], error: null }).then(res) } }; return b };
+      window.supabase = { createClient: () => ({ from: q, functions: { invoke: () => Promise.resolve({ data: null, error: null }) },
+        auth: { onAuthStateChange(cb) { setTimeout(() => cb('SIGNED_IN', { user: { id: 'u1', email: 'test@example.com' } }), 0); return { data: { subscription: { unsubscribe() {} } } } }, signOut: () => Promise.resolve({}) } }) };
+    }, [JSON.stringify(local), JSON.stringify(remote)]);
+    const bp = await ctx.newPage(); bp.on('pageerror', e => errors.push(e.message));
+    // Backup (mit a1, a2) vor dem ersten Sync einspielen: Gerät weiß noch nichts von der Löschung von a2
+    await bp.goto(url); await bp.waitForTimeout(600);
+    ok(await bp.evaluate(() => !S.workouts.some(w => w.id === 'a2')), 'ohne Backup: Löschung vom anderen Gerät wird übernommen');
+    await bp.evaluate(() => { location.hash = '#verlauf' }); await bp.waitForTimeout(100);
+    await bp.setInputFiles('#bkFile', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(local)) }); await bp.waitForTimeout(150);
+    await bp.click('#bkOk'); await bp.waitForTimeout(150);
+    await bp.evaluate(() => sync()); await bp.waitForTimeout(300);
+    const r = await bp.evaluate(() => ({ ids: S.workouts.map(w => w.id).sort().join(','), rem: window.__remote.workouts.map(w => w.id).sort().join(','), rv: localStorage.getItem('gymlog-restore'), dirty: localStorage.getItem('gymlog-dirty') }));
+    ok(r.ids === 'a1,a2r,a3' && r.rem === 'a1,a2r,a3', 'gelöschtes Training aus dem Backup kommt zurück und wird hochgeladen (' + r.ids + ' / ' + r.rem + ')');
+    ok(r.rv === null && r.dirty === null, 'nach dem Hochladen: keine offene Wiederherstellung mehr');
+    // später wieder löschen funktioniert normal
+    await bp.evaluate(() => { location.hash = '#verlauf' }); await bp.waitForTimeout(100);
+    await bp.evaluate(() => { document.querySelector('#hist [data-del="a2r"]').click(); document.querySelector('#hist [data-del="a2r"]').click() }); await bp.waitForTimeout(100);
+    await bp.evaluate(() => sync()); await bp.waitForTimeout(300);
+    ok(await bp.evaluate(() => !S.workouts.some(w => w.id === 'a2r') && !window.__remote.workouts.some(w => w.id === 'a2r')), 'wiederhergestelltes Training lässt sich normal löschen');
+    await ctx.close();
+  }
 
   console.log('Gewicht vergessen');
   {
@@ -293,6 +329,17 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await k.click('#bkOk'); await k.waitForTimeout(150);
     const ri = await k.evaluate(() => ({ n: S.workouts.length, w: S.settings.weight, ls: JSON.parse(localStorage.getItem('gymlog-state')).workouts.length }));
     ok(ri.n === 2 && ri.w === 79 && ri.ls === 2, 'Backup eingespielt und gespeichert');
+    // versehentlich gelöschtes Training aus dem Backup zurückholen (ohne Server)
+    await k.evaluate(() => { location.hash = '#verlauf' }); await k.waitForTimeout(100);
+    await k.evaluate(() => { document.querySelector('#hist [data-del="k1"]').click(); document.querySelector('#hist [data-del="k1"]').click() }); await k.waitForTimeout(100);
+    ok(await k.evaluate(() => !S.workouts.some(w => w.id === 'k1') && S.deleted.includes('k1')), 'Training gelöscht');
+    await k.setInputFiles('#bkFile', { name: 'b.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(imp)) }); await k.waitForTimeout(150);
+    await k.click('#bkOk'); await k.waitForTimeout(150);
+    const rv = await k.evaluate(() => ({ ws: S.workouts.map(w => w.id + ':' + w.date).sort(), msg: document.querySelector('#bkMsg').textContent, del: S.deleted, ls: JSON.parse(localStorage.getItem('gymlog-state')).workouts.length, hist: document.querySelectorAll('#hist details').length }));
+    ok(rv.ws.join(',') === 'k1r:2026-11-04,k2:2026-11-06' && rv.ls === 2 && rv.hist === 2, 'gelöschtes Training aus dem Backup ist wieder da (neue ID)');
+    ok(/1 gelöschtes Training wiederhergestellt/.test(rv.msg), 'Meldung nennt das wiederhergestellte Training');
+    await k.reload(); await k.waitForTimeout(200);
+    ok(await k.evaluate(() => S.workouts.length === 2), 'bleibt nach Neuladen erhalten');
     await k.context().close();
   }
 
@@ -428,6 +475,12 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     const b = before.split(',');
     ok(after[0] === b[1] && after[1] === b[0], 'Reihenfolge per Pfeiltaste ändern');
     ok(await pp.evaluate(() => D.type !== 'push' || D.ex[0].id === S.plan.push[0][0]), 'unberührter Entwurf folgt der neuen Reihenfolge');
+    // Notiz, Datum und entfernte Übung im Entwurf bleiben beim Umsortieren des Plans erhalten (früher: Entwurf neu angelegt)
+    const keep = await pp.evaluate(() => { D = mkDraft('push'); D.note = 'Schulter zwickt'; D.date = '2026-12-01'; D.dateSet = 1; D.skip = [S.plan.push[2][0]]; D.ex = D.ex.filter(e => e.id !== S.plan.push[2][0]); saveDraft(); return S.plan.push[2][0] });
+    await pp.focus('#planCols button[data-drag="push"][data-i="0"]'); await pp.keyboard.press('ArrowDown'); await pp.waitForTimeout(50);
+    r = await pp.evaluate(k => ({ note: D.note, date: D.date, skip: !D.ex.some(e => e.id === k), first: D.ex[0].id === S.plan.push[0][0], stored: JSON.parse(localStorage.getItem('gymlog-draft')).note }), keep);
+    ok(r.note === 'Schulter zwickt' && r.stored === 'Schulter zwickt', 'Umsortieren im Plan: Notiz im Entwurf bleibt');
+    ok(r.date === '2026-12-01' && r.skip && r.first, 'Umsortieren im Plan: Datum und entfernte Übung bleiben, neue Reihenfolge gilt');
     await pp.click('#planCols button[data-new="legs"]'); await pp.waitForTimeout(50);
     await pp.fill('[data-nx=name]', 'Hackenschmidt'); await pp.check('[data-nx=big]'); await pp.fill('[data-nx=sets]', '4');
     await pp.click('#planCols button[data-nxsave="legs"]'); await pp.waitForTimeout(50);

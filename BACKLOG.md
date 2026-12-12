@@ -41,6 +41,8 @@ Regeln für die täglichen Durchläufe:
 - [ ] A24 Wochenrückblick per Push (Edge Function) ohne Aufwärmsätze zählen – erst beim nächsten nötigen Edge-Function-Deploy mitnehmen (Rest von A22).
 - [x] A17 (erledigt 2026-12-11, ohne neues Wasser-Format) Wasser beim Zusammenführen: Bisher gewann der Tageswert der Seite, auf der *irgendetwas* zuletzt geändert wurde – ein Gerät mit veraltetem Wasserstand von heute (z. B. Laptop, auf dem nur der Plan geändert wurde) konnte die Einträge vom Handy überschreiben. Jetzt hat jeder Tag einen eigenen Zeitstempel (`wst`), die zuletzt geänderte Seite gewinnt pro Tag. Gleichzeitiges Eintragen auf zwei Geräten ohne Internet am selben Tag wird weiterhin nicht summiert (selten).
 - [x] A34 (erledigt 2026-12-11) Pausen-Timer: Satz löschen während der Pause – „danach: Satz …“ wird neu berechnet (stand nach A31 eine Nummer zu hoch); wird genau der Satz der Pause gelöscht, startet der nächste eingetragene Satz eine neue Pause (vorher nicht).
+- [x] A35 (erledigt 2026-12-12) Backup einspielen holt versehentlich gelöschte Trainings zurück: Trainings aus dem Backup, deren ID in der Lösch-Liste steht (auf dem Gerät oder erst beim nächsten Sync vom Server), bekommen eine neue ID, statt sofort wieder gelöscht zu werden. Offen bleibt A11 (Server-Trainings, die nicht im Backup sind, bleiben erhalten).
+- [x] A36 (erledigt 2026-12-12) Plan umsortieren legte einen Entwurf ohne Sätze neu an – Notiz, gewähltes Datum und entfernte Übungen gingen verloren. Jetzt nur neue Reihenfolge.
 - [ ] A5 Code in mehrere Dateien aufteilen (ohne Build-Schritt, ES-Module), Verhalten unverändert.
 
 ## B – braucht Go (Design)
@@ -67,6 +69,8 @@ Regeln für die täglichen Durchläufe:
 - [ ] B14 Notiz pro Übung (z. B. Sitzhöhe, Griffbreite, Kabelhöhe): Unter der „Letztes Mal“-Zeile jeder Übung eine kleine graue Zeile „📝 Sitz 4, Lehne 2“, die man antippt, um sie zu ändern. Bleibt pro Übung gespeichert (nicht pro Training) und erscheint bei jedem Training wieder – spart Herumprobieren an Maschinen.
 
 - [ ] B15 Reihenfolge im Training ändern (Gerät besetzt): In der Kopfzeile jeder Übung im Training zwei kleine Pfeile ↑ ↓ neben dem ✕, die die Übung für dieses Training nach oben/unten schieben (der Plan bleibt unverändert). Der Pausen-Timer nennt danach automatisch die neue Reihenfolge.
+
+- [ ] B16 Notiz vom letzten Mal im Training: Unter den Knöpfen Push/Pull/Legs eine graue Zeile im Stil der „Letztes Mal“-Zeile, z. B. „Notiz vom letzten Push-Tag (Mo, 7. Dez.): Schulter zwickt beim Schrägbank“ – nur wenn beim letzten Training dieses Typs eine Notiz geschrieben wurde. Damit gehen Hinweise an sich selbst (Schmerzen, Technik, Geräte) nicht unter.
 
 ## Später – niedrige Priorität (Prio 5, NICHT selbst umsetzen)
 Diese Punkte erst angehen, wenn alle A-Punkte erledigt und alle B-Vorschläge umgesetzt oder von Livio abgelehnt sind.
