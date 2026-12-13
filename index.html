@@ -780,7 +780,12 @@ const SB_URL='https://vnshuumevvdcyukwswgd.supabase.co',SB_KEY='sb_publishable_6
 const sb=window.supabase&&supabase.createClient?supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
 let user=null,syncing=false,again=false,lastSync=null,aMode='login',syncErr=null,syncFails=0,syncRetry=null,outWarn=false;
 const syncErrText=e=>{const m=String(e&&(e.message||e.error_description)||e||'');if(/jwt|token|auth|401|403/i.test(m))return'Anmeldung abgelaufen – bitte ab- und wieder anmelden';
- if(/fetch|network|load failed|timeout/i.test(m))return'Keine Verbindung zum Server';return'Serverfehler'+(m?': '+m.slice(0,80):'')};
+ if(/fetch|network|load failed|timeout|abort/i.test(m))return'Keine Verbindung zum Server';return'Serverfehler'+(m?': '+m.slice(0,80):'')};
+/* Hängende Verbindung (schlechter Empfang): Nach SYNC_TO abbrechen und als Verbindungsfehler behandeln – sonst bliebe „syncing“ für immer stehen
+   und keine weitere Synchronisierung liefe bis zum Neustart der App. Auf dem Gerät ist alles gespeichert, der automatische neue Versuch übernimmt */
+let SYNC_TO=30000;
+const timed=(q,ms=SYNC_TO)=>{let ac=null,t;try{if(typeof AbortController!=='undefined'&&q&&typeof q.abortSignal==='function'){ac=new AbortController();q=q.abortSignal(ac.signal)}}catch(e){}
+ return Promise.race([Promise.resolve(q),new Promise((_,rej)=>{t=setTimeout(()=>{try{ac&&ac.abort()}catch(e){}rej(new Error('timeout'))},ms)})]).finally(()=>clearTimeout(t))};
 function setDirty(v){try{v?localStorage.setItem(LDIRTY,'1'):localStorage.removeItem(LDIRTY)}catch(e){}}
 const dirty=()=>{try{return localStorage.getItem(LDIRTY)==='1'}catch(e){return false}};
 function merge(a,b){const del=[...new Set([...(a.deleted||[]),...(b.deleted||[])])],ds=new Set(del),m=new Map();
@@ -802,13 +807,13 @@ const restoreIds=()=>{try{const a=JSON.parse(localStorage.getItem(LRV));return A
 const sig=x=>`${x.updated||0}|${x.workouts.length}|${(x.deleted||[]).length}|${Object.keys(x.water||{}).length}|${SECS.map(k=>x.st?.[k]||0).join('|')}`;
 async function sync(){if(!sb||!user)return;if(!navigator.onLine){status('Offline gespeichert – wird später synchronisiert');return}
  if(syncing){again=true;return}syncing=true;
- try{const {data,error}=await sb.from('gymlog_state').select('data').eq('user_id',user.id).maybeSingle();if(error)throw error;
+ try{const {data,error}=await timed(sb.from('gymlog_state').select('data').eq('user_id',user.id).maybeSingle());if(error)throw error;
   const before=sig(S);let remote=data&&data.data?norm(data.data):null;
   /* nach dem Einspielen eines Backups: auf dem Server gelöschte Trainings aus dem Backup wiederherstellen statt erneut zu löschen */
   const rv=restoreIds();if(rv&&remote&&revive(S,new Set(remote.deleted),rv)){saveGen++;S.updated=Date.now();store();setDirty(true)}
   if(remote)S=dirty()?merge(S,remote):((remote.updated||0)>=(S.updated||0)?merge(remote,S):merge(S,remote));
   store();lastSec=secSig(S);
-  const gen=saveGen;if(!remote||sig(remote)!==sig(S)||dirty()){const {error:e2}=await sb.from('gymlog_state').upsert({user_id:user.id,data:S,updated_at:new Date().toISOString()});if(e2)throw e2}
+  const gen=saveGen;if(!remote||sig(remote)!==sig(S)||dirty()){const {error:e2}=await timed(sb.from('gymlog_state').upsert({user_id:user.id,data:S,updated_at:new Date().toISOString()}));if(e2)throw e2}
   /* Wurde während des Hochladens gespeichert (z. B. Training), bleibt die Markierung „noch nicht synchronisiert“ stehen */
   if(gen===saveGen)setDirty(false);else again=true;if(rv)try{localStorage.removeItem(LRV)}catch(e){}lastSync=new Date();syncErr=null;syncFails=0;clearTimeout(syncRetry);status('Synchronisiert ✓');if(sig(S)!==before)renderAll();else rAccount()}
  catch(e){console.warn(e);syncErr={t:new Date(),m:syncErrText(e)};syncFails++;clearTimeout(syncRetry);

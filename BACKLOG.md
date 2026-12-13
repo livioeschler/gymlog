@@ -43,6 +43,10 @@ Regeln für die täglichen Durchläufe:
 - [x] A34 (erledigt 2026-12-11) Pausen-Timer: Satz löschen während der Pause – „danach: Satz …“ wird neu berechnet (stand nach A31 eine Nummer zu hoch); wird genau der Satz der Pause gelöscht, startet der nächste eingetragene Satz eine neue Pause (vorher nicht).
 - [x] A35 (erledigt 2026-12-12) Backup einspielen holt versehentlich gelöschte Trainings zurück: Trainings aus dem Backup, deren ID in der Lösch-Liste steht (auf dem Gerät oder erst beim nächsten Sync vom Server), bekommen eine neue ID, statt sofort wieder gelöscht zu werden. Offen bleibt A11 (Server-Trainings, die nicht im Backup sind, bleiben erhalten).
 - [x] A36 (erledigt 2026-12-12) Plan umsortieren legte einen Entwurf ohne Sätze neu an – Notiz, gewähltes Datum und entfernte Übungen gingen verloren. Jetzt nur neue Reihenfolge.
+- [x] A37 (erledigt 2026-12-13) App-Start bei schwachem Empfang: Nach höchstens 3,5 s startet die gespeicherte App, statt auf das Netz zu warten. Neuere Version wird im Hintergrund gespeichert.
+- [x] A38 (erledigt 2026-12-13) Service Worker speichert keine Fehlerseiten (404/500) mehr als App. Neue Versionen werden frisch geholt (nicht aus dem Browser-Cache).
+- [x] A39 (erledigt 2026-12-13) Synchronisierung bricht eine hängende Verbindung nach 30 s ab und versucht es erneut, statt bis zum Neustart blockiert zu sein.
+- [ ] A40 Abmelden löscht den laufenden Pausen-Timer (und die gemerkte Übung im Fortschritts-Diagramm) noch nicht mit. Klein, nur bei geteiltem Gerät relevant.
 - [ ] A5 Code in mehrere Dateien aufteilen (ohne Build-Schritt, ES-Module), Verhalten unverändert.
 
 ## B – braucht Go (Design)
@@ -71,6 +75,8 @@ Regeln für die täglichen Durchläufe:
 - [ ] B15 Reihenfolge im Training ändern (Gerät besetzt): In der Kopfzeile jeder Übung im Training zwei kleine Pfeile ↑ ↓ neben dem ✕, die die Übung für dieses Training nach oben/unten schieben (der Plan bleibt unverändert). Der Pausen-Timer nennt danach automatisch die neue Reihenfolge.
 
 - [ ] B16 Notiz vom letzten Mal im Training: Unter den Knöpfen Push/Pull/Legs eine graue Zeile im Stil der „Letztes Mal“-Zeile, z. B. „Notiz vom letzten Push-Tag (Mo, 7. Dez.): Schulter zwickt beim Schrägbank“ – nur wenn beim letzten Training dieses Typs eine Notiz geschrieben wurde. Damit gehen Hinweise an sich selbst (Schmerzen, Technik, Geräte) nicht unter.
+
+- [ ] B17 Offline-Hinweis beim Start: Wurde die App wegen schwachem Empfang aus dem Speicher gestartet (A37), unten in der vorhandenen Statuszeile kurz „Offline-Version gestartet – Daten werden später synchronisiert“ anzeigen. Ändert nur einen Text an bestehender Stelle, aber neue sichtbare Meldung → braucht Go.
 
 ## Später – niedrige Priorität (Prio 5, NICHT selbst umsetzen)
 Diese Punkte erst angehen, wenn alle A-Punkte erledigt und alle B-Vorschläge umgesetzt oder von Livio abgelehnt sind.

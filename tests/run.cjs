@@ -5,10 +5,14 @@ const { chromium } = require('playwright');
 const ROOT = path.join(__dirname, '..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
 
+let navMode = 'ok';
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]); if (p === '/') p = '/index.html';
   const f = path.join(ROOT, p);
   if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+  // Service-Worker-Tests: App-Seite kann Fehler liefern (500) oder sehr langsam antworten (schlechter Empfang)
+  if ((p === '/index.html') && navMode === '500') { res.writeHead(500, { 'Content-Type': 'text/html' }); return res.end('<h1>Serverfehler</h1>'); }
+  if ((p === '/index.html') && navMode === 'slow') { navMode = 'slow-pending'; return setTimeout(() => { res.writeHead(200, { 'Content-Type': 'text/html' }); res.end('<title>neu</title>langsam'); }, 6000); }
   let body = fs.readFileSync(f);
   // ohne Supabase; Block-Klammer um das App-Skript entfernen, damit die Tests auf S, merge() usw. zugreifen können
   if (p === '/index.html') body = body.toString().replace(/<script src="vendor\/supabase\.js"><\/script>/, '').replace('<script>\n{\n', '<script>\n').replace(/\n\}\n<\/script>/, '\n</script>');
@@ -689,6 +693,53 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await z.click('#train button[data-act="rmset"][data-i="1"][data-j="1"]'); await z.waitForTimeout(60);
     ok(await z.evaluate(r => JSON.stringify(R) === r, r0), 'Satz einer anderen Übung löschen: Pause unverändert');
     await z.close();
+  }
+
+  console.log('Synchronisierung: hängende Verbindung');
+  {
+    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    await ctx.addInitScript(() => {
+      if (!sessionStorage.getItem('seeded')) { localStorage.setItem('gymlog-state', JSON.stringify({ updated: 1000, settings: {}, plan: { push: [['bank', 3, '6–8']], pull: [['klimm', 3, '6–10']], legs: [['squat', 3, '6–8']] }, custom: {}, mig: { klimm: 1 }, workouts: [] })); sessionStorage.setItem('seeded', '1') }
+      window.__remote = null; window.__hang = false; window.__sig = null;
+      const q = (t) => { const b = { select() { return b }, eq() { return b }, order() { return b }, limit() { return b }, delete() { return b },
+        abortSignal(sg) { window.__sig = sg; return b },
+        maybeSingle() { if (window.__hang && t === 'gymlog_state') { const h = { abortSignal(sg) { window.__sig = sg; return h }, then() { /* hängt für immer */ } }; return h } return Promise.resolve({ data: window.__remote ? { data: JSON.parse(JSON.stringify(window.__remote)) } : null, error: null }) },
+        upsert(row) { if (t === 'gymlog_state') window.__remote = JSON.parse(JSON.stringify(row.data)); return Promise.resolve({ error: null }) },
+        then(res) { return Promise.resolve({ data: [], error: null }).then(res) } }; return b };
+      window.supabase = { createClient: () => ({ from: q, functions: { invoke: () => Promise.resolve({ data: null, error: null }) },
+        auth: { onAuthStateChange(cb) { setTimeout(() => cb('SIGNED_IN', { user: { id: 'u1', email: 'test@example.com' } }), 0); return { data: { subscription: { unsubscribe() {} } } } }, signOut: () => Promise.resolve({}) } }) };
+    });
+    const hp = await ctx.newPage(); hp.on('pageerror', e => errors.push(e.message));
+    await hp.goto(url); await hp.waitForTimeout(400);
+    ok(await hp.evaluate(() => !!window.__remote && localStorage.getItem('gymlog-dirty') === null), 'Ausgangslage: synchronisiert');
+    const h1 = await hp.evaluate(async () => { SYNC_TO = 250; clearTimeout(syncRetry); window.__hang = true;
+      S.workouts.push({ id: 'hang1', date: '2026-12-01', type: 'push', sets: [{ ex: 'bank', w: 80, r: 8 }] }); save(); clearTimeout(syncT);
+      const p = sync(); const during = syncing; await p; return { during, after: syncing, err: syncErr && syncErr.m, dirty: localStorage.getItem('gymlog-dirty'), aborted: !!(window.__sig && window.__sig.aborted), retry: !!syncRetry } });
+    ok(h1.during && !h1.after, 'hängende Verbindung blockiert die Synchronisierung nicht dauerhaft');
+    ok(h1.err === 'Keine Verbindung zum Server' && h1.dirty === '1' && h1.retry, 'Zeitüberschreitung: als Verbindungsfehler gemeldet, Änderung bleibt offen, neuer Versuch geplant');
+    ok(h1.aborted, 'hängende Anfrage wird abgebrochen');
+    const h2 = await hp.evaluate(async () => { window.__hang = false; clearTimeout(syncRetry); await sync(); return { dirty: localStorage.getItem('gymlog-dirty'), up: window.__remote.workouts.some(w => w.id === 'hang1'), err: syncErr } });
+    ok(h2.dirty === null && h2.up && h2.err === null, 'danach klappt die Synchronisierung wieder, Training ist auf dem Server');
+    await ctx.close();
+  }
+
+  console.log('Service Worker: Fehlerseite und schlechter Empfang');
+  {
+    const ctx = await browser.newContext({ serviceWorkers: 'allow' });
+    const wp = await ctx.newPage(); wp.on('pageerror', e => errors.push(e.message));
+    await wp.goto(url); await wp.evaluate(() => navigator.serviceWorker.ready); await wp.waitForTimeout(300);
+    await wp.reload(); await wp.waitForTimeout(300);
+    ok(await wp.evaluate(() => !!navigator.serviceWorker.controller), 'Service Worker steuert die App');
+    navMode = '500'; await wp.reload(); await wp.waitForTimeout(300);
+    ok(await wp.evaluate(() => !!document.querySelector('#v-start')), 'Server liefert Fehlerseite: App startet trotzdem (aus dem Cache)');
+    ok(await wp.evaluate(async () => { const r = await caches.match('./index.html'); return !!r && (await r.text()).includes('id="v-start"') }), 'Fehlerseite überschreibt die gespeicherte App nicht');
+    navMode = 'slow'; const t0 = Date.now(); await wp.reload(); const dt = Date.now() - t0; await wp.waitForTimeout(200);
+    ok(dt < 5500 && await wp.evaluate(() => !!document.querySelector('#v-start')), `schlechter Empfang: App startet nach ${(dt / 1000).toFixed(1)} s aus dem Cache statt zu warten`);
+    await wp.waitForTimeout(6500);
+    ok(await wp.evaluate(async () => { const r = await caches.match('./index.html'); return !!r && (await r.text()).includes('langsam') }), 'späte Antwort wird trotzdem für den nächsten Start gespeichert');
+    navMode = 'ok'; await wp.reload(); await wp.waitForTimeout(300);
+    ok(await wp.evaluate(() => !!document.querySelector('#v-start')), 'wieder normal: App lädt aus dem Netz');
+    await ctx.close();
   }
 
   console.log('Alle Seiten rendern');
