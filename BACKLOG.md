@@ -46,7 +46,7 @@ Regeln für die täglichen Durchläufe:
 - [x] A37 (erledigt 2026-12-13) App-Start bei schwachem Empfang: Nach höchstens 3,5 s startet die gespeicherte App, statt auf das Netz zu warten. Neuere Version wird im Hintergrund gespeichert.
 - [x] A38 (erledigt 2026-12-13) Service Worker speichert keine Fehlerseiten (404/500) mehr als App. Neue Versionen werden frisch geholt (nicht aus dem Browser-Cache).
 - [x] A39 (erledigt 2026-12-13) Synchronisierung bricht eine hängende Verbindung nach 30 s ab und versucht es erneut, statt bis zum Neustart blockiert zu sein.
-- [ ] A40 Abmelden löscht den laufenden Pausen-Timer (und die gemerkte Übung im Fortschritts-Diagramm) noch nicht mit. Klein, nur bei geteiltem Gerät relevant.
+- [x] A40 (erledigt 2026-12-14) Abmelden beendet den laufenden Pausen-Timer (auch den Server-Eintrag für die Push-Mitteilung) und löscht die gemerkte Übung im Fortschritts-Diagramm.
 - [ ] A5 Code in mehrere Dateien aufteilen (ohne Build-Schritt, ES-Module), Verhalten unverändert.
 
 ## B – braucht Go (Design)

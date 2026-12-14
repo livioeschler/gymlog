@@ -2,6 +2,11 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-14 – Abmelden beendet auch eine laufende Pause
+- **Pause beim Abmelden (A40):** Lief beim Abmelden gerade ein Pausen-Timer, blieb er auf dem Gerät gespeichert und lief nach dem Abmelden (oder für die nächste Person am Gerät) weiter. Außerdem blieb der Pausen-Eintrag auf dem Server stehen, sodass später noch eine Mitteilung „Pause vorbei“ kommen konnte. Jetzt beendet „Abmelden“ die Pause, löscht den Server-Eintrag noch vor dem Abmelden und schließt die Mitteilung „Pause läuft“. Auch die im Fortschritts-Diagramm gemerkte Übung wird zurückgesetzt. Für Livio im Alltag ändert sich nichts – wichtig nur, wenn sich jemand auf einem geteilten Gerät abmeldet
+- **Tests:** 5 neue Prüfungen, jetzt 170 insgesamt. Gegenprobe: Mit dem alten Stand schlagen 3 davon fehl
+- Service-Worker-Cache auf gymlog-v46. Kein neues Datenformat, Edge Function unverändert
+
 ## 2026-12-13 – App startet auch bei schlechtem Empfang schnell, Synchronisierung bleibt nicht mehr hängen
 - **App-Start bei schlechtem Empfang (A37):** Beim Öffnen fragte die App immer zuerst das Internet nach einer neuen Version und wartete darauf ohne Zeitlimit. Bei sehr schwachem Netz (Gym-Keller, Umkleide), das nicht ganz weg ist, blieb der Bildschirm so lange weiß, bis der Browser aufgab – oft 30 s oder mehr. Jetzt startet die gespeicherte App nach spätestens 3,5 s. Eine neuere Version, die später doch noch ankommt, wird im Hintergrund gespeichert und gilt beim nächsten Öffnen. Mit gutem Netz ändert sich nichts
 - **Fehlerseite statt App (A38):** Lieferte GitHub Pages einmal eine Fehlerseite (z. B. 404/500 während einer Störung), speicherte der Service Worker diese als „die App“. Danach startete die App auch offline nur noch mit dieser Fehlerseite, bis das Netz wieder ging. Jetzt werden nur echte Seiten gespeichert, und bei einer Fehlerseite startet die gespeicherte App. Beim Einspielen einer neuen Version wird außerdem immer die frische Seite geholt, nicht eine bis zu 10 min alte Kopie aus dem Browser-Cache

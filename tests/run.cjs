@@ -125,7 +125,7 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await ctx.addInitScript(([l, r]) => {
       if (!sessionStorage.getItem('seeded')) { localStorage.setItem('gymlog-state', l); localStorage.setItem('gymlog-dirty', '1'); sessionStorage.setItem('seeded', '1') }
       window.__remote = JSON.parse(r); window.__uploads = 0;
-      const q = (t) => { const b = { _t: t, select() { return b }, eq() { return b }, order() { return b }, limit() { return b }, gte() { return b }, lte() { return b }, delete() { return b },
+      const q = (t) => { const b = { _t: t, select() { return b }, eq() { return b }, order() { return b }, limit() { return b }, gte() { return b }, lte() { return b }, delete() { if (t === 'rest_timers') window.__restDel = (window.__restDel || 0) + 1; return b },
         maybeSingle() { return Promise.resolve({ data: t === 'gymlog_state' && window.__remote ? { data: JSON.parse(JSON.stringify(window.__remote)) } : null, error: null }) },
         upsert(row) { if (t === 'gymlog_state') { window.__remote = JSON.parse(JSON.stringify(row.data)); window.__uploads++; const f = window.__duringUpload; window.__duringUpload = null; if (f) return new Promise(res => setTimeout(() => { f(); res({ error: null }) }, 20)) } return Promise.resolve({ error: null }) },
         then(res) { return Promise.resolve({ data: [], error: null }).then(res) } }; return b };
@@ -159,8 +159,18 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     ok(o1.kept && o1.warn && o1.btn === 'Trotzdem abmelden', 'Abmelden offline: Warnung statt Löschen, Daten bleiben');
     await sp.evaluate(() => { window.__off = false }); await sp.evaluate(() => sync()); await sp.waitForTimeout(200);
     ok(await sp.evaluate(() => !document.querySelector('#bkMsg [data-out]') && document.querySelector('#logout').textContent === 'Abmelden' && window.__remote.workouts.some(w => w.id === 'offl1')), 'nach erfolgreicher Synchronisierung: Warnung weg, Training auf dem Server');
+    // A40: laufende Pause und gemerkte Diagramm-Übung beim Abmelden mit löschen
+    await sp.evaluate(async () => { R = { end: Date.now() + 90000, total: 90, label: 'Pause · danach: Test', src: 'bank|0' }; saveRest(); rRest(); await restSync();
+      PG.ex = 'bank'; savePG(); window.__restDel = 0 });
+    ok(await sp.evaluate(() => !document.querySelector('#rest').hidden && !!localStorage.getItem('gymlog-rest')), 'Pause läuft vor dem Abmelden');
     await sp.click('#logout'); await sp.waitForTimeout(300);
     ok(await sp.evaluate(() => S.workouts.length === 0 && window.__remote.workouts.some(w => w.id === 'offl1')), 'synchronisiert: Abmelden leert das Gerät, Server behält alles');
+    const lo = await sp.evaluate(() => ({ R, hidden: document.querySelector('#rest').hidden, ls: localStorage.getItem('gymlog-rest'), pg: localStorage.getItem('gymlog-prog'), pgEx: PG.ex, del: window.__restDel }));
+    ok(lo.R === null && lo.hidden && lo.ls === null, 'Abmelden beendet die laufende Pause (A40)');
+    ok(lo.del >= 1, 'Pausen-Eintrag auf dem Server gelöscht (keine Push-Mitteilung nach dem Abmelden)');
+    ok(lo.pg === null && lo.pgEx === '', 'gemerkte Übung im Fortschritts-Diagramm gelöscht');
+    await sp.waitForTimeout(400);
+    ok(await sp.evaluate(() => window.__restDel) === lo.del, 'kein verspäteter Pausen-Abgleich nach dem Abmelden');
     await ctx.close();
   }
   console.log('Backup einspielen: auf dem Server gelöschtes Training zurückholen');

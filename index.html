@@ -828,7 +828,11 @@ $('#backup').addEventListener('click',async ev=>{if(ev.target.id==='syncNow')syn
  if(ev.target.id==='logout'){const b=ev.target;b.disabled=true;await waitSync();if(dirty())await sync();await waitSync();b.disabled=false;
   /* Abmelden löscht die Daten auf dem Gerät – sind Änderungen noch nicht auf dem Server (offline/Fehler), erst warnen statt still zu löschen */
   if(dirty()&&!outWarn){outWarn=true;$('#bkMsg').innerHTML='<div class="msg" data-out="1">Nicht alles ist synchronisiert (z. B. offline). Beim Abmelden gehen die letzten Änderungen auf diesem Gerät verloren. Lade vorher ein Backup herunter oder versuche es mit Internet nochmal.</div>';rAccount();return}
-  outWarn=false;clearTimeout(syncRetry);$('#bkMsg').innerHTML='';await sb.auth.signOut().catch(()=>{});try{localStorage.removeItem(LS);localStorage.removeItem(LD);localStorage.removeItem(LG);localStorage.removeItem(LGT);localStorage.removeItem(LRV)}catch(e){}GA=[];gaLast=0;setDirty(false);S=norm(null);lastSec=secSig(S);D=mkDraft('push',1);renderAll()}});
+  outWarn=false;clearTimeout(syncRetry);$('#bkMsg').innerHTML='';
+  /* A40: laufende Pause mit abmelden – Server-Eintrag löschen, solange noch angemeldet (sonst kommt später „Pause vorbei“ aufs Gerät), Mitteilung schließen */
+  clearTimeout(restSyncT);R=null;try{localStorage.removeItem(LR)}catch(e){}await restSync().catch(()=>{});restSent='';rRest();restNote(false);
+  await sb.auth.signOut().catch(()=>{});try{localStorage.removeItem(LS);localStorage.removeItem(LD);localStorage.removeItem(LG);localStorage.removeItem(LGT);localStorage.removeItem(LRV);localStorage.removeItem('gymlog-prog')}catch(e){}
+  PG={ex:'',m:'e',rg:'all'};pgSel=-1;GA=[];gaLast=0;setDirty(false);S=norm(null);lastSec=secSig(S);D=mkDraft('push',1);renderAll()}});
 const AM={login:['Anmelden','Melde dich an, um deine Trainings zu sichern und auf allen Geräten zu sehen.','Anmelden',1,1],
  signup:['Konto erstellen','Mindestens 8 Zeichen fürs Passwort. Danach bekommst du eine E-Mail zum Bestätigen.','Registrieren',1,1],
  forgot:['Passwort vergessen','Wir schicken dir einen Link, mit dem du ein neues Passwort setzen kannst.','Link senden',1,0],
