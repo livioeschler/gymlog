@@ -2,6 +2,12 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-15 – Ein beschädigtes Training legt die App nicht mehr lahm
+- **Kaputte Trainingsdaten reparieren (A41):** Fehlte bei einem einzigen gespeicherten Training das Datum, stand ein unbekannter Tag (z. B. „Beine“ statt „legs“), war die ID eine Zahl oder stand ein leerer Eintrag (`null`) zwischen den Sätzen, startete die ganze App nicht mehr (leere Seiten, nichts eintragbar) – auf jedem Gerät, sobald die Synchronisierung diesen Stand geholt hat. Das passiert nie durch normale Bedienung, kann aber durch eine Änderung direkt in Supabase oder eine bearbeitete Backup-Datei entstehen. Jetzt repariert die App solche Trainings beim Laden, ohne Werte wegzuwerfen: fehlendes Datum = Tag, an dem das Training gespeichert wurde (steckt in der ID), Datum mit Uhrzeit wird auf den Tag gekürzt, unbekannter Tag wird aus den Übungen erkannt (alter Wert bleibt im Feld `t0`), Zahl-IDs werden Text, fehlende IDs bekommen eine feste ID aus dem Inhalt (auf allen Geräten gleich, also keine Doppelten), leere Satz-Einträge fallen weg. Wasser-Werte, die als Text gespeichert sind, werden zur Zahl (sonst hätte „+250 ml“ aus „1500“ „1500250“ gemacht)
+- **Plan sortieren (A42):** Kam während des Ziehens einer Übung im Plan eine Änderung vom Server (anderes Gerät), konnte die alte Reihenfolge nicht mehr passen – eine Übung fiel aus dem Plan und die Plan-Seite blieb hängen. Jetzt wird eine veraltete Reihenfolge verworfen und der Plan neu angezeigt
+- **Tests:** 12 neue Prüfungen, jetzt 182 insgesamt. Gegenprobe: Mit dem alten Stand schlagen sie fehl
+- Service-Worker-Cache auf gymlog-v47. Kein neues Pflicht-Feld (`t0` nur bei reparierten Trainings), Edge Function unverändert
+
 ## 2026-12-14 – Abmelden beendet auch eine laufende Pause
 - **Pause beim Abmelden (A40):** Lief beim Abmelden gerade ein Pausen-Timer, blieb er auf dem Gerät gespeichert und lief nach dem Abmelden (oder für die nächste Person am Gerät) weiter. Außerdem blieb der Pausen-Eintrag auf dem Server stehen, sodass später noch eine Mitteilung „Pause vorbei“ kommen konnte. Jetzt beendet „Abmelden“ die Pause, löscht den Server-Eintrag noch vor dem Abmelden und schließt die Mitteilung „Pause läuft“. Auch die im Fortschritts-Diagramm gemerkte Übung wird zurückgesetzt. Für Livio im Alltag ändert sich nichts – wichtig nur, wenn sich jemand auf einem geteilten Gerät abmeldet
 - **Tests:** 5 neue Prüfungen, jetzt 170 insgesamt. Gegenprobe: Mit dem alten Stand schlagen 3 davon fehl

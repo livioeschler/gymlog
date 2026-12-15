@@ -47,6 +47,9 @@ Regeln für die täglichen Durchläufe:
 - [x] A38 (erledigt 2026-12-13) Service Worker speichert keine Fehlerseiten (404/500) mehr als App. Neue Versionen werden frisch geholt (nicht aus dem Browser-Cache).
 - [x] A39 (erledigt 2026-12-13) Synchronisierung bricht eine hängende Verbindung nach 30 s ab und versucht es erneut, statt bis zum Neustart blockiert zu sein.
 - [x] A40 (erledigt 2026-12-14) Abmelden beendet den laufenden Pausen-Timer (auch den Server-Eintrag für die Push-Mitteilung) und löscht die gemerkte Übung im Fortschritts-Diagramm.
+- [x] A41 (erledigt 2026-12-15) Ein einzelnes Training mit kaputten Feldern (fehlendes Datum, unbekannter Tag, Zahl-ID, `null`-Satz) legte die ganze App lahm. Wird jetzt beim Laden repariert, ohne Werte zu verlieren; Wasser-Werte als Text werden zur Zahl.
+- [x] A42 (erledigt 2026-12-15) Plan sortieren: veraltete Reihenfolge (Plan während des Ziehens per Sync geändert) wird verworfen statt eine Übung zu verlieren.
+- [ ] A43 Idee: Training nachtragen (anderes Datum gewählt) – „Letztes Mal“, graue Vorschlagswerte und Steigerung zeigen bisher das neueste Training, auch wenn es nach dem gewählten Datum liegt. Besser: nur Trainings vor dem gewählten Datum. Nur Text/Logik, kein neues Aussehen.
 - [ ] A5 Code in mehrere Dateien aufteilen (ohne Build-Schritt, ES-Module), Verhalten unverändert.
 
 ## B – braucht Go (Design)

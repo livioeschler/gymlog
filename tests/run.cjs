@@ -326,6 +326,37 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await b.context().close();
   }
 
+  console.log('Kaputte Trainings reparieren statt App lahmzulegen (A41)');
+  {
+    const ms = new Date(2026, 11, 3, 18, 30).getTime(), kid = ms.toString(36);
+    const bad = { updated: 5, plan: { push: [['bank', 3, '6–8']], pull: [['klimm', 3, '6–10']], legs: [['squat', 3, '6–8']] }, custom: {}, mig: { klimm: 1 }, water: { '2026-12-01': '1500' },
+      workouts: [
+        { id: kid, type: 'push', sets: [{ ex: 'bank', w: 80, r: 8 }] },
+        { id: kid + 'r', date: '2026-12-02T09:00:00Z', type: 'pull', sets: [{ ex: 'klimm', w: 80, r: 6 }] },
+        { id: 'x1', date: '2026-12-01', type: 'Beine', sets: [{ ex: 'squat', w: 100, r: 6 }, { ex: 'calf', w: 50, r: 12 }] },
+        { id: 'x2', date: '2026-11-30', type: 'push', sets: [null, { ex: 'bank', w: 77.5, r: 8 }, 5] },
+        { id: 17, date: '2026-11-29', type: 'pull', sets: [{ ex: 'rud', w: 60, r: 10 }] },
+        { date: '2026-11-28', type: 'legs', sets: [{ ex: 'squat', w: 95, r: 8 }] }] };
+    const before = errors.length;
+    const q = await newPage(bad);
+    for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan']) { await q.evaluate(h => { location.hash = '#' + h }, h); await q.waitForTimeout(80) }
+    const r = await q.evaluate(() => ({ ws: clone(S.workouts), hist: document.querySelectorAll('#hist details').length, water: S.water['2026-12-01'] }));
+    const by = id => r.ws.find(w => w.id === id);
+    ok(errors.length === before, 'App startet trotz kaputter Trainings ohne Fehler');
+    ok(r.ws.length === 6 && r.hist === 6, 'alle 6 Trainings bleiben erhalten und stehen im Verlauf');
+    ok(by(kid) && by(kid).date === '2026-12-03', 'fehlendes Datum aus dem Speicherzeitpunkt (ID) ergänzt');
+    ok(by(kid + 'r') && by(kid + 'r').date === '2026-12-02', 'Datum mit Uhrzeit auf den Tag gekürzt');
+    ok(by('x1') && by('x1').type === 'legs' && by('x1').t0 === 'Beine' && by('x1').sets.length === 2, 'unbekannter Tag aus den Übungen erkannt, alter Wert gemerkt');
+    ok(by('x2') && by('x2').sets.length === 1 && by('x2').sets[0].w === 77.5, 'leere Satz-Einträge entfernt, echter Satz bleibt');
+    ok(by('17') && by('17').sets[0].w === 60, 'Zahl als ID wird zu Text');
+    const fx = r.ws.find(w => /^fx/.test(w.id));
+    ok(fx && fx.date === '2026-11-28' && fx.sets[0].w === 95, 'fehlende ID ergänzt');
+    const fx2 = await q.evaluate(b => { const s = JSON.parse(b); return norm(s).workouts.find(w => /^fx/.test(w.id)).id }, JSON.stringify(bad));
+    ok(fx2 === fx.id, 'ergänzte ID ist bei jedem Laden gleich (keine Doppelten beim Synchronisieren)');
+    ok(r.water === 1500, 'Wasser als Text wird zur Zahl');
+    await q.close();
+  }
+
   console.log('Backup herunterladen und einspielen');
   {
     const k = await newPage({ updated: 10, settings: { weight: 81 }, plan: { push: [['bank', 3, '6–8']], pull: [], legs: [] }, custom: {}, mig: { klimm: 1 }, workouts: [{ id: 'k1', date: '2026-11-04', type: 'push', sets: [{ ex: 'bank', w: 70, r: 8 }] }] });
@@ -465,6 +496,18 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     ok(wu.pyr === 4, 'aufsteigende Arbeitssätze zählen alle');
     ok(wu.bw === 2, 'Körpergewichtsübungen zählen immer alle Sätze');
     ok(wu.sep === 1.5, 'Aufwärm-Erkennung pro Übung (' + wu.sep + ')');
+  }
+
+  console.log('Plan sortieren mit veralteter Reihenfolge (A42)');
+  {
+    const g = await newPage();
+    const r = await g.evaluate(() => { const before = JSON.stringify(S.plan.push); S.plan.push.pop(); const now = JSON.stringify(S.plan.push);
+      const order = [...Array(S.plan.push.length + 1).keys()].reverse(); moved('push', order);
+      return { same: JSON.stringify(S.plan.push) === now, ok: S.plan.push.every(x => Array.isArray(x)), n: S.plan.push.length, b: JSON.parse(before).length } });
+    ok(r.same && r.ok && r.n === r.b - 1, 'veraltete Reihenfolge nach Plan-Änderung wird verworfen, keine Übung geht verloren');
+    const r2 = await g.evaluate(() => { const ids = S.plan.push.map(x => x[0]); moved('push', [1, 0, ...[...Array(ids.length - 2).keys()].map(i => i + 2)]); return S.plan.push[0][0] === ids[1] && S.plan.push[1][0] === ids[0] });
+    ok(r2, 'normale Umsortierung funktioniert weiter');
+    await g.close();
   }
 
   console.log('Plan über die Oberfläche ändern');
