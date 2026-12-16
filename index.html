@@ -281,8 +281,9 @@ function warmups(sets){const by={},out=new Set();for(const s of sets)if(num(s.r)
 function muscles(ws){const o={};for(const w of ws){const wu=warmups(w.sets);for(const s of w.sets)if(num(s.r)>0&&!wu.has(s))for(const[k,v]of Object.entries(exM(s.ex)))o[k]=(o[k]||0)+v}return o}
 function planMuscles(){const o={};for(const t of ORDER)for(const[id,n]of S.plan[t])for(const[k,v]of Object.entries(exM(id)))o[k]=(o[k]||0)+v*n;return o}
 const nextType=()=>{const l=sorted()[0];return l?ORDER[(ORDER.indexOf(l.type)+1)%3]:'push'};
-/* „Letztes Mal“, Vorschlagswerte und Steigerung nur aus Arbeitssätzen; markierte Aufwärmsätze desselben Trainings separat (wu) */
-function lastSets(id){for(const w of sorted()){const s=w.sets.filter(x=>x.ex===id&&num(x.r)>0&&!x.wu);if(s.length)return{date:w.date,s,wu:w.sets.filter(x=>x.ex===id&&num(x.r)>0&&x.wu)}}return null}
+/* „Letztes Mal“, Vorschlagswerte und Steigerung nur aus Arbeitssätzen; markierte Aufwärmsätze desselben Trainings separat (wu).
+   before (A43): nur Trainings vor diesem Datum – beim Nachtragen zählt nicht ein späteres Training als „letztes Mal“ */
+function lastSets(id,before){for(const w of sorted()){if(before&&!(w.date<before))continue;const s=w.sets.filter(x=>x.ex===id&&num(x.r)>0&&!x.wu);if(s.length)return{date:w.date,s,wu:w.sets.filter(x=>x.ex===id&&num(x.r)>0&&x.wu)}}return null}
 const kgStr=x=>x.bw?(num(x.x)>0?`KG+${fmt(x.x)}`:num(x.x)<0?`KG−${fmt(-x.x)}`:'KG'):fmt(x.w);
 const setStr=s=>s.map(x=>`${x.wu?'A ':''}${kgStr(x)}×${fmt(x.r)}`).join(' · ');
 /* Graue Vorschlagswerte im Training: Wurden letztes Mal mehr Sätze eingetragen als jetzt Satzzeilen da sind (z. B. Aufwärmsätze),
@@ -437,12 +438,14 @@ function syncDraft(){followNext();freshDate();const plan=S.plan[D.type]||[],skip
   if(e){used.add(e);out.push(filled(e)||e.mod?e:{...e,sets:Array.from({length:n},()=>({w:'',r:''}))})}else out.push({id,sets:Array.from({length:n},()=>({w:'',r:''}))})}
  for(const e of D.ex)if(!used.has(e)&&(e.extra||filled(e)))out.push(e);
  D.ex=out;saveDraft()}
-function rTraining(){syncDraft();const opts=[...Object.keys(EX),...Object.keys(S.custom)].sort((a,b)=>exName(a).localeCompare(exName(b),'de'));
+/* A43: Training nachtragen (Datum vor heute) → Vergleichswerte nur aus Trainings vor diesem Datum; heute/kein Datum → wie bisher alle */
+const draftBefore=()=>D.date&&D.date<iso(new Date())?D.date:'';let shownBefore='';
+function rTraining(){syncDraft();const bf=shownBefore=draftBefore(),opts=[...Object.keys(EX),...Object.keys(S.custom)].sort((a,b)=>exName(a).localeCompare(exName(b),'de'));
  $('#train').innerHTML=`<h2>Training eintragen</h2>
  <div class="types">${ORDER.map(t=>`<button data-type="${t}" class="${D.type===t?'on':''}">${TY[t][0]}</button>`).join('')}</div>
  ${pendingType?`<div class="msg">Deine Eingaben gehen verloren. <button class="sm" data-act="ctype">Trotzdem zu ${TY[pendingType][0]} wechseln</button> <button class="sm ghost" data-act="ntype">Abbrechen</button></div>`:''}
  <div class="row" style="margin:14px 0 4px"><div><label for="tDate">Datum</label><input type="date" id="tDate" value="${esc(D.date)}"></div></div>
- ${D.ex.map((e,i)=>{const l=lastSets(e.id),bw=isBW(e.id),h0=hintSets(e.id,l,e.sets.filter(x=>!x.wu).length),lw=l?l.wu:[];let ki=0,kw=0;const h=e.sets.map(x=>x.wu?lw[kw++]:h0[ki++]);return `<div class="ex"><div class="exh"><b>${esc(exName(e.id))}</b><button class="sm ghost" data-act="rmex" data-i="${i}" aria-label="Übung entfernen">✕</button></div>
+ ${D.ex.map((e,i)=>{const l=lastSets(e.id,bf),bw=isBW(e.id),h0=hintSets(e.id,l,e.sets.filter(x=>!x.wu).length),lw=l?l.wu:[];let ki=0,kw=0;const h=e.sets.map(x=>x.wu?lw[kw++]:h0[ki++]);return `<div class="ex"><div class="exh"><b>${esc(exName(e.id))}</b><button class="sm ghost" data-act="rmex" data-i="${i}" aria-label="Übung entfernen">✕</button></div>
   ${pendingRm===e?`<div class="msg">Die eingetragenen Sätze dieser Übung gehen verloren. <button class="sm" data-act="rmex" data-i="${i}">Trotzdem entfernen</button> <button class="sm ghost" data-act="nrm">Abbrechen</button></div>`:''}
   <div class="last">${l?`Letztes Mal (${dShort(parse(l.date))}): ${esc(setStr(l.s))}${esc(progStr(e.id,l,D.type))}`:'Noch keine Werte – starte mit einem Gewicht, das du sauber schaffst.'}</div>
   ${bw?`<div class="last">Körpergewicht (${fmt(bodyKg())} kg) wird automatisch gerechnet. Bei „+kg“ nur Zusatzgewicht eintragen – ohne Zusatz leer lassen, mit Unterstützung (Band/Maschine) negativ, z. B. −20.</div>`:''}
@@ -460,8 +463,11 @@ function rTraining(){syncDraft();const opts=[...Object.keys(EX),...Object.keys(S
  <div class="row" style="margin-top:6px"><div><label for="rBig">Pause Grundübungen (Sek.)</label><input id="rBig" inputmode="numeric" value="${esc(S.settings.restBig)}"></div><div><label for="rIso">Pause Isolation (Sek.)</label><input id="rIso" inputmode="numeric" value="${esc(S.settings.restIso)}"></div></div>
  <p class="small mut">Der Pausen-Timer startet, sobald du die Wiederholungen eines Satzes einträgst. 0 = aus. <b>A</b> = Aufwärmsatz: zählt nicht in Statistik, Steigerungs-Vorschlag und Fortschritt, danach startet kein Pausen-Timer.</p>`}
 $('#train').addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){if(freshDate()){const dd=$('#tDate');if(dd)dd.value=D.date}D.ex[t.dataset.i].sets[t.dataset.j][t.dataset.f]=t.value}else if(t.id==='tDate'){D.date=t.value;D.dateSet=1}else if(t.id==='tNote')D.note=t.value;else if(t.id==='rBig'||t.id==='rIso'){S.settings[t.id==='rBig'?'restBig':'restIso']=Math.max(0,Math.min(900,Math.round(num(t.value))));save();return}saveDraft()});
-$('#train').addEventListener('change',ev=>{const t=ev.target;if(t.dataset.f==='r'&&num(t.value)>0){restAfter(+t.dataset.i,+t.dataset.j);return}if(t.id!=='addEx')return;const v=ev.target.value;if(v==='__new'){$('#newEx').style.display='flex';$('#nxName').focus();return}
+$('#train').addEventListener('change',ev=>{const t=ev.target;if(t.id==='tDate'){/* Handy (Datums-Auswahl) sofort, Tastatur erst beim Verlassen (sonst springt der Fokus beim Tippen der Jahreszahl) */if((document.activeElement!==t||matchMedia('(pointer:coarse)').matches)&&draftBefore()!==shownBefore)rTraining();return}if(t.dataset.f==='r'&&num(t.value)>0){restAfter(+t.dataset.i,+t.dataset.j);return}if(t.id!=='addEx')return;const v=ev.target.value;if(v==='__new'){$('#newEx').style.display='flex';$('#nxName').focus();return}
  if(v){D.ex.push({id:v,extra:1,sets:[{w:'',r:''},{w:'',r:''},{w:'',r:''}]});saveDraft();rTraining()}});
+/* A43: Datum per Tastatur geändert → beim Verlassen des Felds neu zeichnen; das angetippte Eingabefeld bekommt danach wieder den Fokus */
+$('#train').addEventListener('focusout',ev=>{const n=ev.relatedTarget;if(ev.target.id!=='tDate'||draftBefore()===shownBefore||(n&&n.tagName==='BUTTON'))return;/* Knopf: nicht neu zeichnen, sonst geht der Tipp verloren */const d=n&&n.dataset,sel=d&&d.f?`input[data-f="${d.f}"][data-i="${d.i}"][data-j="${d.j}"]`:n&&n.id?'#'+n.id:'';
+ setTimeout(()=>{rTraining();const f=sel&&$('#train').querySelector(sel);if(f)f.focus()},0)});
 $('#train').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;const i=+b.dataset.i,j=+b.dataset.j;trainMsg='';
  /* A26/A28: Rückfragen gelten nur für den direkt folgenden Tipp (auch der Typwechsel – sonst stand die Frage z. B. nach dem Speichern noch beim neuen Training) */const pr=pendingRm,pz=pendingReset,pt=pendingType,ps=pendingSave;pendingRm=null;pendingReset=false;pendingType=null;pendingSave='';
  if(b.dataset.type){const t=b.dataset.type;if(t!==D.type){if(touched()||noted()){pendingType=t}else{D=mkDraft(t);saveDraft()}}rTraining();return}
@@ -485,8 +491,8 @@ $('#train').addEventListener('click',ev=>{const b=ev.target.closest('button');if
   {const bad=D.ex.find(e=>e.sets.some(x=>num(x.r)>0&&(num(x.r)>200||num(x.w)>1000||(!isBW(e.id)&&num(x.w)<0))));
    if(bad){trainMsg=`Bitte Werte bei „${exName(bad.id)}“ prüfen – Gewicht oder Wiederholungen sehen nach Tippfehler aus.`;break}}
   /* Gewicht vergessen: das graue Feld zeigt nur das Gewicht vom letzten Mal an, leer würde als 0 kg gespeichert */
-  {let miss=null;for(const e of D.ex){if(isBW(e.id))continue;const l=lastSets(e.id);if(l&&l.s.every(x=>num(x.w)===0))continue;const j=e.sets.findIndex(x=>num(x.r)>0&&String(x.w).trim()==='');if(j>=0){miss=[e,j];break}}
-   if(miss){trainMsg=`Bei „${exName(miss[0].id)}“ fehlt in Satz ${miss[1]+1} das Gewicht – bitte eintragen (0 = ohne Gewicht).${lastSets(miss[0].id)?' Das graue Feld zeigt nur das Gewicht vom letzten Mal.':''}`;break}}
+  {let miss=null;for(const e of D.ex){if(isBW(e.id))continue;const l=lastSets(e.id,draftBefore());if(l&&l.s.every(x=>num(x.w)===0))continue;const j=e.sets.findIndex(x=>num(x.r)>0&&String(x.w).trim()==='');if(j>=0){miss=[e,j];break}}
+   if(miss){trainMsg=`Bei „${exName(miss[0].id)}“ fehlt in Satz ${miss[1]+1} das Gewicht – bitte eintragen (0 = ohne Gewicht).${lastSets(miss[0].id,draftBefore())?' Das graue Feld zeigt nur das Gewicht vom letzten Mal.':''}`;break}}
   if(D.date&&D.date>iso(new Date())){trainMsg='Das Datum liegt in der Zukunft – bitte oben korrigieren.';break}
   /* A32: Gewicht eingetragen, aber Wdh. vergessen – dieser Satz würde still wegfallen (und Steigerung/„Letztes Mal“ verfälschen). Einmal nachfragen */
   if(!(b.dataset.act==='csave'&&ps)){const open=[];for(const e of D.ex)e.sets.forEach((x,k)=>{if(!x.wu&&String(x.w).trim()!==''&&!(num(x.r)>0))open.push([e,k])});

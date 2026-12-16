@@ -510,6 +510,39 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await g.close();
   }
 
+  console.log('Training nachtragen: Vergleichswerte vor dem gewählten Datum (A43)');
+  {
+    const today = new Date(); const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const dAgo = n => { const d = new Date(today); d.setDate(d.getDate() - n); return iso(d) };
+    const st = { updated: 1000, settings: { weight: 80 }, plan: { push: [['bank', 3, '6–8']], pull: [['klimm', 3, '6–8']], legs: [['kniebeuge', 3, '6–8']] }, custom: {},
+      workouts: [{ id: 'a1', date: dAgo(20), type: 'push', sets: [{ ex: 'bank', w: 70, r: 8 }, { ex: 'bank', w: 70, r: 8 }, { ex: 'bank', w: 70, r: 8 }] },
+                 { id: 'a2', date: dAgo(5), type: 'push', sets: [{ ex: 'bank', w: 77.5, r: 6 }, { ex: 'bank', w: 77.5, r: 6 }, { ex: 'bank', w: 77.5, r: 6 }] }] };
+    const g = await newPage(st);
+    await g.evaluate(() => { D = mkDraft('push'); saveDraft(); location.hash = '#training' }); await g.waitForTimeout(150);
+    const last = () => g.evaluate(() => ({ t: document.querySelector('#train .ex .last').textContent, ph: document.querySelector('#train input[data-f="w"][data-i="0"][data-j="0"]').placeholder }));
+    let r = await last();
+    ok(/77,5×6/.test(r.t) && r.ph === '77,5', 'heute: „Letztes Mal“ = neuestes Training (' + r.t + ')');
+    ok(await g.evaluate(d => lastSets('bank', d).date, dAgo(10)) === dAgo(20) && await g.evaluate(() => lastSets('bank').date) === dAgo(5), 'lastSets mit Datum nimmt nur frühere Trainings');
+    await g.fill('#tDate', dAgo(10)); await g.waitForTimeout(50);
+    r = await last();
+    ok(/77,5×6/.test(r.t), 'während des Tippens im Datumsfeld wird nicht neu gezeichnet');
+    await g.click('#train input[data-f="r"][data-i="0"][data-j="1"]'); await g.waitForTimeout(80);
+    r = await last();
+    ok(/70×8/.test(r.t) && r.ph === '70', 'nachgetragenes Datum: Vergleich mit dem Training davor (' + r.t + ')');
+    ok(/→/.test(r.t), 'Steigerungs-Vorschlag bezieht sich auf das Training davor');
+    ok(await g.evaluate(() => { const a = document.activeElement; return a && a.dataset.f === 'r' && a.dataset.j === '1' }), 'angetipptes Feld behält nach dem Neuzeichnen den Fokus');
+    await g.fill('#tDate', dAgo(30)); await g.evaluate(() => document.activeElement.blur()); await g.waitForTimeout(80);
+    r = await last();
+    ok(/Noch keine Werte/.test(r.t) && r.ph === 'kg', 'Datum vor allen Trainings: keine Vergleichswerte');
+    // Datum ändern und direkt einen Knopf antippen: der Tipp darf nicht verloren gehen
+    await g.fill('#tDate', dAgo(10)); await g.click('#train button[data-act="addset"][data-i="0"]'); await g.waitForTimeout(80);
+    ok(await g.evaluate(() => D.ex[0].sets.length === 4), 'Knopf direkt nach Datumsänderung funktioniert (+ Satz)');
+    await g.fill('#tDate', iso(today)); await g.evaluate(() => document.activeElement.blur()); await g.waitForTimeout(80);
+    r = await last();
+    ok(/77,5×6/.test(r.t), 'zurück auf heute: wieder neuestes Training');
+    await g.close();
+  }
+
   console.log('Plan über die Oberfläche ändern');
   {
     const pp = await newPage();
