@@ -325,6 +325,10 @@ const restSrc=(i,j)=>`${D.ex[i]?.id}|${j}`;
    (z. B. Gerät war besetzt und die Reihenfolge wurde getauscht); fertige Übungen werden übersprungen */
 const nextOpen=i=>{const open=e=>e.sets.some(x=>!x.wu&&!(num(x.r)>0));for(let k=1;k<D.ex.length;k++){const n=D.ex[(i+k)%D.ex.length];if(n&&open(n))return n}return null};
 function restLabel(i,j){const e=D.ex[i];if(j+1<e.sets.length)return`Pause · danach: ${exName(e.id)}, Satz ${j+2}`;const n=nextOpen(i);return n?`Pause · danach: ${exName(n.id)}`:'Pause · letzter Satz geschafft'}
+/* A45: Übungen/Sätze im Training geändert (+ Satz, Übung entfernt/hinzugefügt, Aufwärmsatz markiert) – laufende Pause nennt danach den richtigen nächsten Satz.
+   Beispiel: nach dem letzten Satz stand „danach: Seitheben“, dann „+ Satz“ für einen Zusatzsatz → jetzt „danach: Bankdrücken, Satz 5“ */
+function relabel(){if(!R||R.done||typeof D==='undefined'||!D)return;const p=String(R.src||'').split('|'),i=D.ex.findIndex(e=>e.id===p[0]),k=+p[1];if(i<0||!isFinite(k))return;
+ const l=restLabel(i,k);if(l!==R.label){R.label=l;saveRest();rRest()}}
 function restAfter(i,j){const e=D.ex[i];if(!e||e.sets[j]?.wu)return;if(e.sets.slice(j+1).some(x=>num(x.r)>0))return;if(R&&!R.done&&R.src===restSrc(i,j))return;
  const sec=Math.round(num(isBig(e.id)?S.settings.restBig:S.settings.restIso));if(!(sec>0))return;
  const label=restLabel(i,j);
@@ -418,7 +422,12 @@ $('#prog').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
 let pgRT;addEventListener('resize',()=>{clearTimeout(pgRT);pgRT=setTimeout(()=>{if($('#v-uebersicht').classList.contains('on'))rProg()},150)});
 $('#wPrev').onclick=()=>{wOff--;rOverview()};$('#wNext').onclick=()=>{if(wOff<0){wOff++;rOverview()}};
 /* Training */
-let D;try{D=JSON.parse(localStorage.getItem(LD))}catch(e){}
+/* A46: gemerkter Entwurf mit kaputten Feldern (z. B. Speicher teilweise beschädigt) darf die App nicht lahmlegen – reparieren, Werte behalten; unbrauchbar → neuer Entwurf */
+function fixD(d){if(!d||typeof d!=='object'||Array.isArray(d)||!ORDER.includes(d.type)||!Array.isArray(d.ex))return null;
+ d.ex=d.ex.filter(e=>e&&typeof e==='object'&&typeof e.id==='string'&&e.id);
+ for(const e of d.ex){if(!Array.isArray(e.sets))e.sets=[];e.sets=e.sets.filter(x=>x&&typeof x==='object');for(const x of e.sets){x.w=x.w==null?'':String(x.w);x.r=x.r==null?'':String(x.r)}}
+ if(typeof d.date!=='string')d.date='';if(typeof d.note!=='string')d.note='';if(d.skip!==undefined&&!Array.isArray(d.skip))delete d.skip;return d}
+let D;try{D=fixD(JSON.parse(localStorage.getItem(LD)))}catch(e){}
 const mkDraft=(t,auto)=>({type:t,...(auto?{auto:1}:{}),date:iso(new Date()),note:'',ex:S.plan[t].map(([id,n])=>({id,sets:Array.from({length:n},()=>({w:'',r:''}))}))});
 if(!D||!D.ex)D=mkDraft(nextType(),1);
 const saveDraft=()=>{try{localStorage.setItem(LD,JSON.stringify(D))}catch(e){}};
@@ -464,7 +473,7 @@ function rTraining(){syncDraft();const bf=shownBefore=draftBefore(),opts=[...Obj
  <p class="small mut">Der Pausen-Timer startet, sobald du die Wiederholungen eines Satzes einträgst. 0 = aus. <b>A</b> = Aufwärmsatz: zählt nicht in Statistik, Steigerungs-Vorschlag und Fortschritt, danach startet kein Pausen-Timer.</p>`}
 $('#train').addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){if(freshDate()){const dd=$('#tDate');if(dd)dd.value=D.date}D.ex[t.dataset.i].sets[t.dataset.j][t.dataset.f]=t.value}else if(t.id==='tDate'){D.date=t.value;D.dateSet=1}else if(t.id==='tNote')D.note=t.value;else if(t.id==='rBig'||t.id==='rIso'){S.settings[t.id==='rBig'?'restBig':'restIso']=Math.max(0,Math.min(900,Math.round(num(t.value))));save();return}saveDraft()});
 $('#train').addEventListener('change',ev=>{const t=ev.target;if(t.id==='tDate'){/* Handy (Datums-Auswahl) sofort, Tastatur erst beim Verlassen (sonst springt der Fokus beim Tippen der Jahreszahl) */if((document.activeElement!==t||matchMedia('(pointer:coarse)').matches)&&draftBefore()!==shownBefore)rTraining();return}if(t.dataset.f==='r'&&num(t.value)>0){restAfter(+t.dataset.i,+t.dataset.j);return}if(t.id!=='addEx')return;const v=ev.target.value;if(v==='__new'){$('#newEx').style.display='flex';$('#nxName').focus();return}
- if(v){D.ex.push({id:v,extra:1,sets:[{w:'',r:''},{w:'',r:''},{w:'',r:''}]});saveDraft();rTraining()}});
+ if(v){D.ex.push({id:v,extra:1,sets:[{w:'',r:''},{w:'',r:''},{w:'',r:''}]});saveDraft();relabel();rTraining()}});
 /* A43: Datum per Tastatur geändert → beim Verlassen des Felds neu zeichnen; das angetippte Eingabefeld bekommt danach wieder den Fokus */
 $('#train').addEventListener('focusout',ev=>{const n=ev.relatedTarget;if(ev.target.id!=='tDate'||draftBefore()===shownBefore||(n&&n.tagName==='BUTTON'))return;/* Knopf: nicht neu zeichnen, sonst geht der Tipp verloren */const d=n&&n.dataset,sel=d&&d.f?`input[data-f="${d.f}"][data-i="${d.i}"][data-j="${d.j}"]`:n&&n.id?'#'+n.id:'';
  setTimeout(()=>{rTraining();const f=sel&&$('#train').querySelector(sel);if(f)f.focus()},0)});
@@ -501,7 +510,7 @@ $('#train').addEventListener('click',ev=>{const b=ev.target.closest('button');if
   D=mkDraft(nextType(),1);saveDraft();R=null;saveRest();rRest();save();
   /* Fokus liegt noch auf „Training speichern“ – sonst würde renderAll() das Formular nicht neu zeichnen und die alten Werte blieben stehen */
   if($('#train').contains(document.activeElement))document.activeElement.blur();location.hash='#uebersicht';renderAll();return}}
- saveDraft();rTraining()});
+ saveDraft();relabel();rTraining()});
 /* Verlauf */
 let confirmDel=null;
 function rHistory(){const ws=sorted();

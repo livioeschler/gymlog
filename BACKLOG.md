@@ -51,6 +51,8 @@ Regeln für die täglichen Durchläufe:
 - [x] A42 (erledigt 2026-12-15) Plan sortieren: veraltete Reihenfolge (Plan während des Ziehens per Sync geändert) wird verworfen statt eine Übung zu verlieren.
 - [x] A43 (erledigt 2026-12-16) Training nachtragen: „Letztes Mal“, graue Vorschlagswerte, Steigerung und die Rückfrage „Gewicht fehlt“ beziehen sich bei einem Datum vor heute nur auf Trainings vor diesem Datum. Wird beim Ändern des Datums sofort neu angezeigt.
 - [ ] A44 Idee: Fortschritts-Diagramm und „Zuletzt“ im Plan sind unabhängig vom Entwurf-Datum (gewollt). Prüfen, ob die Push-Erinnerung „Training fällig“ ein nachgetragenes Training mit altem Datum richtig einordnet (Edge Function, nur beim nächsten nötigen Deploy).
+- [x] A45 (erledigt 2026-12-17) Pausen-Leiste: Text („danach: …“) wird nach „+ Satz“, Übung entfernen/hinzufügen und Aufwärmsatz markieren neu berechnet (stand vorher veraltet, auch in der Push-Mitteilung).
+- [x] A46 (erledigt 2026-12-17) Beschädigter Trainings-Entwurf im Handy-Speicher wird beim Start repariert statt die App lahmzulegen.
 - [ ] A5 Code in mehrere Dateien aufteilen (ohne Build-Schritt, ES-Module), Verhalten unverändert.
 
 ## B – braucht Go (Design)
@@ -81,6 +83,8 @@ Regeln für die täglichen Durchläufe:
 - [ ] B16 Notiz vom letzten Mal im Training: Unter den Knöpfen Push/Pull/Legs eine graue Zeile im Stil der „Letztes Mal“-Zeile, z. B. „Notiz vom letzten Push-Tag (Mo, 7. Dez.): Schulter zwickt beim Schrägbank“ – nur wenn beim letzten Training dieses Typs eine Notiz geschrieben wurde. Damit gehen Hinweise an sich selbst (Schmerzen, Technik, Geräte) nicht unter.
 
 - [ ] B17 Offline-Hinweis beim Start: Wurde die App wegen schwachem Empfang aus dem Speicher gestartet (A37), unten in der vorhandenen Statuszeile kurz „Offline-Version gestartet – Daten werden später synchronisiert“ anzeigen. Ändert nur einen Text an bestehender Stelle, aber neue sichtbare Meldung → braucht Go.
+
+- [ ] B18 Zusatzsatz direkt aus der Pausen-Leiste: In der schwebenden Pausen-Leiste neben −15/+15 ein kleiner Knopf „+ Satz“, der bei der gerade trainierten Übung einen weiteren Satz (mit dem Gewicht des letzten Satzes) anhängt – praktisch, wenn es gut läuft und man noch einen Satz machen will, ohne zur Übung zu scrollen.
 
 ## Später – niedrige Priorität (Prio 5, NICHT selbst umsetzen)
 Diese Punkte erst angehen, wenn alle A-Punkte erledigt und alle B-Vorschläge umgesetzt oder von Livio abgelehnt sind.

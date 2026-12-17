@@ -781,6 +781,55 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await z.close();
   }
 
+  console.log('Pausen-Timer: Text nach + Satz / Übung entfernen / Aufwärmsatz (A45)');
+  {
+    const st = { updated: 1000, settings: { restBig: 150, restIso: 90 }, plan: { push: [['bank', 2, '6–8'], ['schraeg', 2, '8–10'], ['seit', 2, '12–15']], pull: [['klimm', 3, '6–10']], legs: [['squat', 3, '6–8']] }, custom: {}, mig: { klimm: 1 },
+      workouts: [{ id: 'p1', date: '2026-11-01', type: 'legs', sets: [{ ex: 'squat', w: 100, r: 8 }] }] };
+    const z = await newPage(st);
+    await z.evaluate(() => { location.hash = '#training' }); await z.waitForTimeout(150);
+    const inp = (i, j, f) => `#train input[data-i="${i}"][data-j="${j}"][data-f="${f}"]`;
+    const done = async (i, j, w, r) => { await z.fill(inp(i, j, 'w'), w); await z.fill(inp(i, j, 'r'), r); await z.press(inp(i, j, 'r'), 'Tab'); await z.waitForTimeout(60) };
+    await done(0, 0, '80', '8'); await done(0, 1, '80', '8');
+    ok(await z.evaluate(() => R && /danach: Schrägbank/.test(R.label)), 'vorher: letzter Satz → danach nächste Übung');
+    const end0 = await z.evaluate(() => R.end);
+    await z.click('#train button[data-act="addset"][data-i="0"]'); await z.waitForTimeout(60);
+    ok(await z.evaluate(e => R && R.end === e && /Bankdrücken, Satz 3$/.test(R.label) && document.querySelector('#rest .rl').textContent === R.label, end0), '+ Satz: Pause läuft weiter, nennt jetzt „Bankdrücken, Satz 3“');
+    await z.click('#train button[data-act="rmset"][data-i="0"][data-j="2"]'); await z.waitForTimeout(60);
+    ok(await z.evaluate(() => R && /danach: Schrägbank/.test(R.label)), 'Zusatzsatz wieder gelöscht: wieder nächste Übung');
+    // nächste Übung entfernen (Gerät besetzt) → Pause nennt die übernächste
+    await z.click('#train button[data-act="rmex"][data-i="1"]'); await z.waitForTimeout(60);
+    ok(await z.evaluate(() => R && /danach: Seitheben$/.test(R.label) && !D.ex.some(e => e.id === 'schraeg')), 'nächste Übung entfernt: Pause nennt die übernächste');
+    // alle übrigen Sätze erledigt, dann Übung hinzufügen
+    await z.evaluate(() => { D.ex[1].sets.forEach(x => { x.w = '10'; x.r = '15' }); saveDraft(); relabel(); rTraining() }); await z.waitForTimeout(40);
+    ok(await z.evaluate(() => R && R.label === 'Pause · letzter Satz geschafft'), 'alles erledigt: „letzter Satz geschafft“');
+    await z.selectOption('#addEx', 'fly'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => R && /danach: Kabel-Fliegende$/.test(R.label)), 'Übung hinzugefügt: Pause nennt sie');
+    // Sätze der hinzugefügten Übung als Aufwärmsätze markieren → keine offenen Arbeitssätze mehr
+    for (const j of [0, 1, 2]) { await z.click(`#train button[data-act="wu"][data-i="2"][data-j="${j}"]`); await z.waitForTimeout(40) }
+    ok(await z.evaluate(() => R && R.label === 'Pause · letzter Satz geschafft'), 'nur Aufwärmsätze offen: „letzter Satz geschafft“');
+    // abgelaufene Pause bleibt unverändert
+    await z.evaluate(() => { R.done = 1; R.label = 'x'; saveRest() });
+    await z.click('#train button[data-act="addset"][data-i="0"]'); await z.waitForTimeout(60);
+    ok(await z.evaluate(() => R && R.label === 'x'), 'abgelaufene Pause wird nicht umbenannt');
+    await z.close();
+  }
+
+  console.log('Kaputter Trainings-Entwurf beim Start (A46)');
+  for (const [name, draft, check] of [
+    ['Übung ohne Sätze, Satz null, Zahlwerte', { type: 'push', date: '2026-12-01', note: 5, ex: [{ id: 'bank', sets: [null, { w: 80, r: 8 }, { w: null }] }, { id: 'schraeg' }, null, { sets: [] }] },
+      () => D.ex[0].id === 'bank' && D.ex[0].sets.length === 2 && D.ex[0].sets[0].w === '80' && D.ex[0].sets[0].r === '8' && D.ex[0].sets[1].w === '' && D.note === '' && D.date === '2026-12-01' && D.ex.every(e => typeof e.id === 'string' && Array.isArray(e.sets)) && D.ex.some(e => e.id === 'schraeg')],
+    ['unbekannter Typ', { type: 'Brust', ex: [] }, () => ['push', 'pull', 'legs'].includes(D.type) && D.ex.length > 0],
+    ['ex kein Array', { type: 'pull', ex: {} }, () => D.type === 'pull' || D.ex.length > 0],
+    ['kein Objekt', [1, 2], () => !!D && Array.isArray(D.ex)]]) {
+    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    await ctx.addInitScript(d => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('gymlog-draft', d); sessionStorage.setItem('seeded', '1') } }, JSON.stringify(draft));
+    const z = await ctx.newPage(); const errs = []; z.on('pageerror', e => errs.push(e.message));
+    await z.goto(url + '#training'); await z.waitForTimeout(250);
+    const r = await z.evaluate(c => { try { return (0, eval)('(' + c + ')')() && !!document.querySelector('#train [data-act="save"]') } catch (e) { return String(e) } }, check.toString());
+    ok(r === true && errs.length === 0, `${name}: Training-Seite funktioniert, Werte erhalten` + (errs.length ? ' – ' + errs.join(' | ') : r === true ? '' : ' – ' + r));
+    await ctx.close();
+  }
+
   console.log('Synchronisierung: hängende Verbindung');
   {
     const ctx = await browser.newContext({ serviceWorkers: 'block' });

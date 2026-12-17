@@ -2,6 +2,12 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-17 – Pausen-Leiste stimmt auch nach einem Zusatzsatz
+- **Pausen-Leiste (A45):** Die Leiste nannte den nächsten Satz nur in dem Moment, in dem die Pause startete. Tippte man danach auf „+ Satz“ (z. B. noch ein Zusatzsatz Bankdrücken, weil es gut lief), stand weiter „danach: Schrägbankdrücken“ – auch in der Push-Mitteilung bei gesperrtem Handy. Dasselbe beim Entfernen der nächsten Übung (Gerät besetzt), beim Hinzufügen einer Übung oder beim Markieren eines Aufwärmsatzes. Jetzt wird der Text sofort neu berechnet, z. B. „danach: Bankdrücken, Satz 5“. Die Pause selbst läuft unverändert weiter
+- **Trainings-Entwurf (A46):** Ein beschädigter, auf dem Handy gemerkter Trainings-Entwurf (z. B. nach einem Speicherfehler) konnte die ganze App beim Start lahmlegen. Er wird jetzt beim Laden repariert, eingetragene Werte bleiben erhalten; ist er unbrauchbar, startet ein neuer Entwurf. Kommt im Alltag praktisch nie vor – reine Absicherung
+- **Tests:** 12 neue Prüfungen, jetzt 203 insgesamt. Gegenprobe: Mit dem alten Stand schlagen die Prüfungen zur Pausen-Leiste fehl
+- Service-Worker-Cache auf gymlog-v49. Kein neues Datenformat, Aussehen unverändert, Edge Function unverändert
+
 ## 2026-12-16 – Training nachtragen vergleicht mit dem richtigen „letzten Mal“
 - **Nachtragen (A43):** Wurde ein vergessenes Training nachgetragen (Datum oben auf einen früheren Tag gestellt), zeigten „Letztes Mal“, die grauen Vorschlagswerte und der Steigerungs-Vorschlag trotzdem das neueste Training – also eines, das *nach* dem nachgetragenen Tag lag. Beispiel: Montag vergessen, am Freitag nachgetragen → als Vergleich stand das Mittwochs-Training mit schwererem Gewicht da, und der Vorschlag „→ heute X kg“ passte nicht. Jetzt zählen bei einem Datum vor heute nur Trainings vor diesem Datum; beim Wechsel des Datums wird sofort neu angezeigt (am Handy direkt nach der Auswahl, mit Tastatur beim Verlassen des Felds, ohne dass ein angetipptes Feld oder ein Knopf verloren geht). Mit dem heutigen Datum ändert sich nichts. Auch die Rückfrage „Gewicht fehlt“ richtet sich nach demselben Vergleichstraining
 - **Tests:** 9 neue Prüfungen, jetzt 191 insgesamt. Gegenprobe: Mit dem alten Stand schlagen 3 davon fehl
