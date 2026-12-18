@@ -746,7 +746,11 @@ function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'start';$(
  /* Training-Seite beim Öffnen immer aus dem aktuellen Entwurf zeichnen (z. B. nach Speichern, Plan-Änderung oder Sync) – nie mitten im Eintippen */
  if(v==='training'&&!$('#train').contains(document.activeElement))rTraining();
  document.querySelectorAll('#drawer a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))}
-function renderAll(){rOverview();if(!$('#train').contains(document.activeElement))rTraining();rHistory();rPlan();rFood();rPrep();rWater();rStart();rLaufen();rAccount();route()}
+/* A47: Bleibt die App über Mitternacht offen oder im Hintergrund (Handy entsperrt am Morgen), zeigten Wasser, „Diese Woche“ und das Datum im Training
+   noch den Vortag – z. B. „2,5 / 3 l“ von gestern statt 0. Neuer Tag → alles neu zeichnen; nie mitten im Eintippen (Training schützt renderAll selbst) */
+let shownDay='';
+function dayCheck(){if(iso(new Date())===shownDay)return;const a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)&&!$('#train').contains(a))return;renderAll()}
+function renderAll(){shownDay=iso(new Date());rOverview();if(!$('#train').contains(document.activeElement))rTraining();rHistory();rPlan();rFood();rPrep();rWater();rStart();rLaufen();rAccount();route()}
 addEventListener('hashchange',()=>{scrollTo(0,0);route();scrollTo(0,0)});
 /* Wasser */
 const VAPID='BK2UeTF1Fuwt0OcziSSk-x4EALJL_maDVGPvbTUvfypGr9GbBq9gXAHt9irg0xMlJFC9HO6zga0NO3I4TU7qoNU';
@@ -893,6 +897,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 /* Beim Start der App immer die Startseite – ältere Installationen haben noch #uebersicht als Start-Adresse gespeichert */
 if(location.hash==='#uebersicht'||location.hash===''){try{history.replaceState(null,'',location.pathname+location.search+'#start')}catch(e){}}
 renderAll();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')dayCheck()});setInterval(dayCheck,60000);
 
 $('#bkExp').onclick=()=>{download(`forge-backup-${iso(new Date())}.json`,JSON.stringify(S,null,1),'application/json');$('#bkMsg').innerHTML='<div class="msg">Backup geladen.</div>'};
 let pendingImport=null;

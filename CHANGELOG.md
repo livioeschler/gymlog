@@ -2,6 +2,11 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-18 – Neuer Tag wird angezeigt, auch wenn die App offen geblieben ist
+- **Tageswechsel (A47):** Blieb die App über Nacht offen oder im Hintergrund (typisch: Handy am Abend gesperrt, am Morgen wieder entsperrt, ohne dass die App neu startet), zeigte sie weiter den Vortag: auf der Startseite z. B. „2,5 / 3 l“ Wasser von gestern statt 0, am Montag in „Diese Woche“ noch die Trainings der Vorwoche, und die Statistik zeigte die alte Woche. Erst ein Tipp auf „+ 250 ml“ oder ein Neustart brachte den richtigen Stand. Jetzt merkt die App den neuen Tag beim Zurückkehren (und jede Minute, falls sie über Mitternacht offen ist) und zeichnet alles neu. Ein noch leerer Trainings-Entwurf bekommt das heutige Datum. Wer gerade etwas eintippt, wird nicht unterbrochen: Ein angefangenes Training behält Werte und Datum, im Plan wird erst nach der Eingabe aktualisiert
+- **Tests:** 7 neue Prüfungen (mit vorgestellter Uhr über Mitternacht und Wochenwechsel), jetzt 210 insgesamt. Gegenprobe: Mit dem alten Stand schlagen 3 davon fehl
+- Service-Worker-Cache auf gymlog-v50. Kein neues Datenformat, Aussehen unverändert, Edge Function unverändert
+
 ## 2026-12-17 – Pausen-Leiste stimmt auch nach einem Zusatzsatz
 - **Pausen-Leiste (A45):** Die Leiste nannte den nächsten Satz nur in dem Moment, in dem die Pause startete. Tippte man danach auf „+ Satz“ (z. B. noch ein Zusatzsatz Bankdrücken, weil es gut lief), stand weiter „danach: Schrägbankdrücken“ – auch in der Push-Mitteilung bei gesperrtem Handy. Dasselbe beim Entfernen der nächsten Übung (Gerät besetzt), beim Hinzufügen einer Übung oder beim Markieren eines Aufwärmsatzes. Jetzt wird der Text sofort neu berechnet, z. B. „danach: Bankdrücken, Satz 5“. Die Pause selbst läuft unverändert weiter
 - **Trainings-Entwurf (A46):** Ein beschädigter, auf dem Handy gemerkter Trainings-Entwurf (z. B. nach einem Speicherfehler) konnte die ganze App beim Start lahmlegen. Er wird jetzt beim Laden repariert, eingetragene Werte bleiben erhalten; ist er unbrauchbar, startet ein neuer Entwurf. Kommt im Alltag praktisch nie vor – reine Absicherung

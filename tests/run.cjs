@@ -830,6 +830,37 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await ctx.close();
   }
 
+  console.log('Neuer Tag bei offener App (A47)');
+  {
+    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    await ctx.clock.install({ time: new Date(2026, 11, 13, 23, 58) }); // Sonntag kurz vor Mitternacht
+    const st = { plan: clone2({ push: [['bank', 3, '6–8']], pull: [['klimm', 3, '6–10']], legs: [['squat', 3, '6–8']] }), workouts: [{ id: 'w1', date: '2026-12-11', type: 'push', sets: [{ ex: 'bank', w: 80, r: 8 }] }], water: { '2026-12-13': 2500 }, wst: { '2026-12-13': 1 }, updated: 1 };
+    await ctx.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('gymlog-state', s); sessionStorage.setItem('seeded', '1') } }, JSON.stringify(st));
+    const z = await ctx.newPage(); const errs = []; z.on('pageerror', e => errs.push(e.message));
+    await z.goto(url + '#start'); await z.waitForTimeout(200);
+    const before = await z.evaluate(() => [document.querySelector('#waterMini').textContent, document.querySelector('#weekCard').textContent, D.date]);
+    ok(/2,5 \//.test(before[0]) && /1 von/.test(before[1]) && before[2] === '2026-12-13', 'vor Mitternacht: 2,5 l und 1 Training diese Woche');
+    await z.clock.runFor(3 * 60000); await z.waitForTimeout(100);
+    const after = await z.evaluate(() => [document.querySelector('#waterMini').textContent, document.querySelector('#weekCard').textContent, D.date]);
+    ok(/(^|[^\d,])0 \//.test(after[0]) && /0 von/.test(after[1]), 'nach Mitternacht (App offen): Wasser auf 0, neue Woche ohne Training');
+    ok(after[2] === '2026-12-14', 'unberührter Trainings-Entwurf bekommt das neue Datum');
+    // Eintippen im Plan wird nicht unterbrochen; danach neu gezeichnet
+    await z.evaluate(() => { location.hash = '#plan' }); await z.waitForTimeout(100);
+    await z.evaluate(() => { S.water['2026-12-14'] = 1000; store() });
+    await z.click('[data-new="push"]'); await z.fill('[data-nx="name"]', 'Butterfly');
+    await z.clock.runFor(24 * 3600000); await z.waitForTimeout(100);
+    ok(await z.evaluate(() => document.querySelector('[data-nx="name"]')?.value === 'Butterfly'), 'Tagwechsel während Eingabe im Plan: Eingabe bleibt stehen');
+    await z.evaluate(() => document.activeElement.blur()); await z.clock.runFor(61000); await z.waitForTimeout(100);
+    ok(await z.evaluate(() => shownDay === '2026-12-15'), 'nach der Eingabe wird nachgeholt');
+    // im Training mit eingetragenen Sätzen: Werte und Datum bleiben
+    await z.evaluate(() => { location.hash = '#training' }); await z.waitForTimeout(100);
+    await z.fill('input[data-f="w"][data-i="0"][data-j="0"]', '82,5'); await z.fill('input[data-f="r"][data-i="0"][data-j="0"]', '7');
+    await z.clock.runFor(24 * 3600000); await z.waitForTimeout(100);
+    ok(await z.evaluate(() => D.ex[0].sets[0].w === '82,5' && D.date === '2026-12-15' && document.querySelector('input[data-f="r"][data-i="0"][data-j="0"]').value === '7'), 'Training mit Eingaben: Werte und Datum bleiben über Mitternacht');
+    ok(errs.length === 0, 'keine JS-Fehler beim Tagwechsel' + (errs.length ? ': ' + errs.join(' | ') : ''));
+    await ctx.close();
+  }
+
   console.log('Synchronisierung: hängende Verbindung');
   {
     const ctx = await browser.newContext({ serviceWorkers: 'block' });
