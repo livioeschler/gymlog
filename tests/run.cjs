@@ -814,6 +814,48 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await z.close();
   }
 
+  console.log('Pausen-Timer: dieselbe Übung zweimal im Training (A49)');
+  {
+    const st = { updated: 1000, settings: { restBig: 150, restIso: 90 }, plan: { push: [['seit', 2, '12–15'], ['bank', 2, '6–8']], pull: [['klimm', 3, '6–10']], legs: [['squat', 3, '6–8']] }, custom: {}, mig: { klimm: 1 },
+      workouts: [{ id: 'p1', date: '2026-11-01', type: 'legs', sets: [{ ex: 'squat', w: 100, r: 8 }] }] };
+    const z = await newPage(st);
+    await z.evaluate(() => { location.hash = '#training' }); await z.waitForTimeout(150);
+    const inp = (i, j, f) => `#train input[data-i="${i}"][data-j="${j}"][data-f="${f}"]`;
+    const done = async (i, j, w, r) => { await z.fill(inp(i, j, 'w'), w); await z.fill(inp(i, j, 'r'), r); await z.press(inp(i, j, 'r'), 'Tab'); await z.waitForTimeout(60) };
+    // Seitheben am Anfang erledigt, Bankdrücken erledigt, Seitheben als Finisher nochmal hinzugefügt
+    await done(0, 0, '10', '15'); await done(0, 1, '10', '15'); await done(1, 0, '80', '8'); await done(1, 1, '80', '8');
+    await z.selectOption('#addEx', 'seit'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => D.ex.length === 3 && D.ex[2].id === 'seit' && R && /danach: Seitheben$/.test(R.label)), 'Finisher hinzugefügt: Pause nennt Seitheben');
+    await done(2, 0, '8', '15');
+    ok(await z.evaluate(() => R && R.src === 'seit|0|1' && /Seitheben, Satz 2$/.test(R.label)), 'Satz 1 des zweiten Seithebens: Pause gehört zum zweiten Block');
+    await z.click('#train button[data-act="addset"][data-i="2"]'); await z.waitForTimeout(60);
+    ok(await z.evaluate(() => R && /Seitheben, Satz 2$/.test(R.label)), '+ Satz beim Finisher: „danach: Seitheben, Satz 2“ (vorher aus dem ersten Block berechnet)');
+    await z.click('#train button[data-act="addset"][data-i="0"]'); await z.waitForTimeout(60);
+    ok(await z.evaluate(() => R && R.src === 'seit|0|1' && /Seitheben, Satz 2$/.test(R.label)), '+ Satz beim ersten Seitheben: Pause des Finishers unverändert');
+    await z.click('#train button[data-act="rmset"][data-i="0"][data-j="2"]'); await z.waitForTimeout(60);
+    ok(await z.evaluate(() => R && R.src === 'seit|0|1'), 'Satz beim ersten Seitheben gelöscht: Pause bleibt beim Finisher');
+    const end0 = await z.evaluate(() => R.end);
+    await z.fill(inp(2, 0, 'r'), '14'); await z.press(inp(2, 0, 'r'), 'Tab'); await z.waitForTimeout(60);
+    ok(await z.evaluate(e => R && R.end === e, end0), 'Korrektur desselben Satzes startet die Pause nicht neu');
+    // ersten Seitheben-Block entfernen → Pause rückt auf Vorkommen 0
+    await z.click('#train button[data-act="rmex"][data-i="0"]'); await z.waitForTimeout(60);
+    await z.click('#train button[data-act="rmex"][data-i="0"]'); await z.waitForTimeout(60);
+    ok(await z.evaluate(() => D.ex.length === 2 && D.ex[1].id === 'seit' && R && R.src === 'seit|0' && /Seitheben, Satz 2$/.test(R.label)), 'ersten Block entfernt: Pause gehört weiter zum Finisher („seit|0“)');
+    // Finisher-Pause, dann Finisher entfernen → kein anderer Block übernimmt die Pause
+    await z.selectOption('#addEx', 'seit'); await z.waitForTimeout(80);
+    await done(2, 0, '8', '15');
+    ok(await z.evaluate(() => R && R.src === 'seit|0|1'), 'neuer zweiter Block: Pause gehört zu ihm');
+    await z.click('#train button[data-act="rmex"][data-i="2"]'); await z.waitForTimeout(60);
+    await z.click('#train button[data-act="rmex"][data-i="2"]'); await z.waitForTimeout(60);
+    const lab = await z.evaluate(() => R && R.label);
+    await z.click('#train button[data-act="addset"][data-i="1"]'); await z.waitForTimeout(60);
+    ok(await z.evaluate(l => D.ex.length === 2 && R && R.label === l && restIdx(String(R.src).split('|')) === -1, lab), 'Block der Pause entfernt: anderer Block derselben Übung übernimmt sie nicht');
+    // altes Format (vor dem Update gestartete Pause) funktioniert weiter
+    await z.evaluate(() => { R = { end: Date.now() + 60000, total: 90, label: 'x', src: 'seit|0' }; saveRest(); relabel() });
+    ok(await z.evaluate(() => R && /Seitheben, Satz 2$/.test(R.label)), 'Pause im alten Format („seit|0“) wird dem ersten Block zugeordnet');
+    await z.close();
+  }
+
   console.log('Kaputter Trainings-Entwurf beim Start (A46)');
   for (const [name, draft, check] of [
     ['Übung ohne Sätze, Satz null, Zahlwerte', { type: 'push', date: '2026-12-01', note: 5, ex: [{ id: 'bank', sets: [null, { w: 80, r: 8 }, { w: null }] }, { id: 'schraeg' }, null, { sets: [] }] },

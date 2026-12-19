@@ -2,6 +2,11 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-19 – Pausen-Timer bei doppelter Übung (Finisher)
+- **Dieselbe Übung zweimal (A49):** Hängt man eine Übung, die schon im Training steht, am Ende nochmal an (z. B. Seitheben als Finisher), merkte sich der Pausen-Timer nur den Namen der Übung. Er bezog sich dann auf den *ersten* Seitheben-Block: Nach Satz 1 des Finishers stand z. B. „danach: Bankdrücken“ statt „danach: Seitheben, Satz 2“, ein Satz beim ersten Block löschen/hinzufügen verschob die Pause des Finishers, und eine Korrektur am Finisher konnte die Pause neu starten. Jetzt merkt sich die Pause auch, das wievielte Vorkommen der Übung gemeint ist. Wird der Block der laufenden Pause entfernt, übernimmt kein anderer Block sie. Eine Pause, die beim Update gerade läuft, funktioniert weiter
+- **Tests:** 10 neue Prüfungen, jetzt 220 insgesamt. Gegenprobe: Mit dem alten Stand schlagen 4 davon fehl
+- Service-Worker-Cache auf gymlog-v51. Kein neues Datenformat (nur der lokal gespeicherte Pausen-Eintrag bekommt bei doppelten Übungen einen Zusatz), Aussehen unverändert, Edge Function unverändert
+
 ## 2026-12-18 – Neuer Tag wird angezeigt, auch wenn die App offen geblieben ist
 - **Tageswechsel (A47):** Blieb die App über Nacht offen oder im Hintergrund (typisch: Handy am Abend gesperrt, am Morgen wieder entsperrt, ohne dass die App neu startet), zeigte sie weiter den Vortag: auf der Startseite z. B. „2,5 / 3 l“ Wasser von gestern statt 0, am Montag in „Diese Woche“ noch die Trainings der Vorwoche, und die Statistik zeigte die alte Woche. Erst ein Tipp auf „+ 250 ml“ oder ein Neustart brachte den richtigen Stand. Jetzt merkt die App den neuen Tag beim Zurückkehren (und jede Minute, falls sie über Mitternacht offen ist) und zeichnet alles neu. Ein noch leerer Trainings-Entwurf bekommt das heutige Datum. Wer gerade etwas eintippt, wird nicht unterbrochen: Ein angefangenes Training behält Werte und Datum, im Plan wird erst nach der Eingabe aktualisiert
 - **Tests:** 7 neue Prüfungen (mit vorgestellter Uhr über Mitternacht und Wochenwechsel), jetzt 210 insgesamt. Gegenprobe: Mit dem alten Stand schlagen 3 davon fehl

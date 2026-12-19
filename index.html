@@ -320,14 +320,18 @@ document.addEventListener('visibilitychange',()=>restNote(document.visibilitySta
 function beep(){try{aCtx=aCtx||new(window.AudioContext||window.webkitAudioContext)();const t0=aCtx.currentTime;for(const d of[0,.35]){const o=aCtx.createOscillator(),g=aCtx.createGain();o.frequency.value=880;g.gain.setValueAtTime(.0001,t0+d);g.gain.exponentialRampToValueAtTime(.25,t0+d+.02);g.gain.exponentialRampToValueAtTime(.0001,t0+d+.25);o.connect(g).connect(aCtx.destination);o.start(t0+d);o.stop(t0+d+.3)}}catch(e){}}
 /* Timer nur für den gerade beendeten Satz: Korrektur eines früheren Satzes (spätere Sätze der Übung schon eingetragen) oder erneute Änderung
    desselben Satzes während seiner Pause startet die Pause nicht neu */
-const restSrc=(i,j)=>`${D.ex[i]?.id}|${j}`;
+/* A49: dieselbe Übung kann zweimal im Training stehen (z. B. Seitheben am Ende nochmal als Finisher) – die Pause merkt sich deshalb auch,
+   das wievielte Vorkommen der Übung gemeint ist („seit|1|1“ = zweites Seitheben, Satz 2). Erstes Vorkommen ohne Zusatz wie bisher („seit|1“) */
+const occ=i=>{const id=D.ex[i]?.id;let n=0;for(let k=0;k<i;k++)if(D.ex[k].id===id)n++;return n};
+const restSrc=(i,j)=>{const n=occ(i);return`${D.ex[i]?.id}|${j}${n?'|'+n:''}`};
+const restIdx=p=>{const n=p[2]===undefined?0:+p[2];let c=0;for(let k=0;k<D.ex.length;k++)if(D.ex[k].id===p[0]){if(c===n)return k;c++}return -1};
 /* A30: nach dem letzten Satz einer Übung die nächste Übung nennen, die noch offene Sätze hat – erst die folgenden, dann übersprungene weiter oben
    (z. B. Gerät war besetzt und die Reihenfolge wurde getauscht); fertige Übungen werden übersprungen */
 const nextOpen=i=>{const open=e=>e.sets.some(x=>!x.wu&&!(num(x.r)>0));for(let k=1;k<D.ex.length;k++){const n=D.ex[(i+k)%D.ex.length];if(n&&open(n))return n}return null};
 function restLabel(i,j){const e=D.ex[i];if(j+1<e.sets.length)return`Pause · danach: ${exName(e.id)}, Satz ${j+2}`;const n=nextOpen(i);return n?`Pause · danach: ${exName(n.id)}`:'Pause · letzter Satz geschafft'}
 /* A45: Übungen/Sätze im Training geändert (+ Satz, Übung entfernt/hinzugefügt, Aufwärmsatz markiert) – laufende Pause nennt danach den richtigen nächsten Satz.
    Beispiel: nach dem letzten Satz stand „danach: Seitheben“, dann „+ Satz“ für einen Zusatzsatz → jetzt „danach: Bankdrücken, Satz 5“ */
-function relabel(){if(!R||R.done||typeof D==='undefined'||!D)return;const p=String(R.src||'').split('|'),i=D.ex.findIndex(e=>e.id===p[0]),k=+p[1];if(i<0||!isFinite(k))return;
+function relabel(){if(!R||R.done||typeof D==='undefined'||!D)return;const p=String(R.src||'').split('|'),i=restIdx(p),k=+p[1];if(i<0||!isFinite(k))return;
  const l=restLabel(i,k);if(l!==R.label){R.label=l;saveRest();rRest()}}
 function restAfter(i,j){const e=D.ex[i];if(!e||e.sets[j]?.wu)return;if(e.sets.slice(j+1).some(x=>num(x.r)>0))return;if(R&&!R.done&&R.src===restSrc(i,j))return;
  const sec=Math.round(num(isBig(e.id)?S.settings.restBig:S.settings.restIso));if(!(sec>0))return;
@@ -484,12 +488,15 @@ $('#train').addEventListener('click',ev=>{const b=ev.target.closest('button');if
  case'ctype':if(pt&&TY[pt]){D=mkDraft(pt);saveDraft()}break;
  case'ntype':break;
  case'rmex':{/* A26: Übung mit eingetragenen Sätzen erst nach Rückfrage entfernen */const e0=D.ex[i];if(!e0)break;if(filled(e0)&&pr!==e0){pendingRm=e0;break}
-  const [e]=D.ex.splice(i,1);if(!e.extra)D.skip=[...(D.skip||[]),e.id];break}
+  /* A49: Pause gehört zu einem späteren Block derselben Übung → Vorkommen-Nummer mitrücken; gehört sie zum entfernten Block, keinem anderen zuordnen */
+  const sp=R&&!R.done&&String(R.src||'').split('|'),ri=sp?restIdx(sp):-1;
+  const [e]=D.ex.splice(i,1);if(!e.extra)D.skip=[...(D.skip||[]),e.id];
+  if(ri===i){R.src=`${sp[0]}|${sp[1]}|-1`;saveRest()}else if(ri>i&&D.ex[ri-1]){R.src=restSrc(ri-1,+sp[1]);saveRest()}break}
  case'nrm':break;
  case'addset':{const s=D.ex[i].sets,l=s[s.length-1];s.push({w:l&&!l.wu?l.w:'',r:''});D.ex[i].mod=1;break}
  case'rmset':{D.ex[i].sets.splice(j,1);D.ex[i].mod=1;/* A31/A34: Pause merkt sich den Satz per Nummer – nach dem Löschen eines Satzes derselben Übung mitrücken und „danach: Satz …“ neu berechnen.
    Wird genau der Satz gelöscht, zu dem die Pause gehört, läuft sie weiter, gehört aber zum Satz davor – der nächste eingetragene Satz startet dann eine neue Pause */
-  const sp=R&&!R.done&&String(R.src||'').split('|');if(sp&&sp[0]===D.ex[i].id){let k=+sp[1];if(k>=j)k--;R.src=restSrc(i,k);R.label=restLabel(i,k);saveRest();rRest()}break}
+  const sp=R&&!R.done&&String(R.src||'').split('|');if(sp&&restIdx(sp)===i){let k=+sp[1];if(k>=j)k--;R.src=restSrc(i,k);R.label=restLabel(i,k);saveRest();rRest()}break}
  case'wu':{const x=D.ex[i].sets[j];if(x.wu)delete x.wu;else{x.wu=1;/* Satz nachträglich als Aufwärmsatz markiert: seine laufende Pause beenden */if(R&&!R.done&&R.src===restSrc(i,j)){R=null;saveRest();rRest()}}D.ex[i].mod=1;break}
  case'newex':{const n=$('#nxName').value.trim();if(!n)return;const id='c'+Date.now().toString(36);S.custom[id]={n,m:{[$('#nxM').value]:1}};D.ex.push({id,extra:1,sets:[{w:'',r:''},{w:'',r:''},{w:'',r:''}]});save();break}
  case'reset':if(!pz&&(touched()||noted())){pendingReset=true;break}D=mkDraft(D.type,D.auto);break;
