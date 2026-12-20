@@ -2,6 +2,12 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-20 – „Letztes Mal“ stimmt auch bei einer doppelten Übung (Finisher)
+- **Eigene Vergleichswerte je Block (A50):** Steht dieselbe Übung zweimal im Training (z. B. Seitheben am Anfang mit 10 kg und am Ende nochmal als Finisher mit 6 kg), wurden beide Blöcke beim nächsten Mal zusammengeworfen: Beide zeigten „Letztes Mal: 10×15 · 10×15 · 6×20 · 6×18“, die grauen Vorschlagswerte im Finisher zeigten 10 kg statt 6 kg, und beim Finisher stand derselbe Steigerungs-Vorschlag wie beim ersten Block („→ heute 11 kg“). Jetzt hat jeder Block sein eigenes „letztes Mal“: Der erste Block zeigt nur seine Sätze, der Finisher nur die Finisher-Sätze vom letzten Mal (gab es noch nie einen Finisher: „Noch keine Werte“ statt der schweren Werte). Einen Steigerungs-Vorschlag bzw. ein Wdh.-Ziel bekommt der zweite Block nur, wenn die Übung im Plan auch zweimal steht (dann mit dem Wdh.-Bereich der zweiten Zeile) – auch in der Übersicht unter „Als Nächstes“. Trainings mit jeder Übung nur einmal: alles wie bisher
+- **Verlauf (Absicherung):** Fehlte bei einem gespeicherten Satz das Gewicht (z. B. aus einer bearbeiteten Backup-Datei), zeigte der Verlauf für das ganze Training „0 kg bewegt“. Jetzt wird nur dieser Satz als 0 gezählt
+- **Tests:** 9 neue Prüfungen, jetzt 229 insgesamt. Gegenprobe: Mit dem alten Stand schlagen 7 davon fehl
+- Service-Worker-Cache auf gymlog-v52. Kein neues Datenformat, Aussehen unverändert, Edge Function unverändert
+
 ## 2026-12-19 – Pausen-Timer bei doppelter Übung (Finisher)
 - **Dieselbe Übung zweimal (A49):** Hängt man eine Übung, die schon im Training steht, am Ende nochmal an (z. B. Seitheben als Finisher), merkte sich der Pausen-Timer nur den Namen der Übung. Er bezog sich dann auf den *ersten* Seitheben-Block: Nach Satz 1 des Finishers stand z. B. „danach: Bankdrücken“ statt „danach: Seitheben, Satz 2“, ein Satz beim ersten Block löschen/hinzufügen verschob die Pause des Finishers, und eine Korrektur am Finisher konnte die Pause neu starten. Jetzt merkt sich die Pause auch, das wievielte Vorkommen der Übung gemeint ist. Wird der Block der laufenden Pause entfernt, übernimmt kein anderer Block sie. Eine Pause, die beim Update gerade läuft, funktioniert weiter
 - **Tests:** 10 neue Prüfungen, jetzt 220 insgesamt. Gegenprobe: Mit dem alten Stand schlagen 4 davon fehl

@@ -56,6 +56,7 @@ Regeln für die täglichen Durchläufe:
 - [x] A47 (erledigt 2026-12-18) Tageswechsel bei offener App: Wasser, „Diese Woche“, Statistik-Woche und Datum eines leeren Entwurfs zeigten nach Mitternacht (App im Hintergrund geblieben) weiter den Vortag. Jetzt Neuzeichnen beim Zurückkehren bzw. jede Minute, nie mitten im Eintippen.
 - [ ] A48 Frage an Livio: Steigerungs-Vorschlag bei Kurzhantel-Übungen (Schrägbank KH, Schulterdrücken KH, Seitheben, Hammercurls) rechnet +2,5 kg bzw. +1 kg – in vielen Gyms gibt es Kurzhanteln nur in 2-kg-Schritten (z. B. 24 → 26 kg), dann wäre „→ heute 26,5 kg“ nicht machbar. Welche Abstufung haben die Kurzhanteln in deinem Gym? Danach passend runden (Logik, kein Design).
 - [x] A49 (erledigt 2026-12-19) Dieselbe Übung zweimal im Training (z. B. Seitheben am Ende nochmal als Finisher): Die Pause merkt sich jetzt auch, das wievielte Vorkommen gemeint ist. „danach: …“, Satz löschen/hinzufügen und Übung entfernen beziehen sich auf den richtigen Block.
+- [x] A50 (erledigt 2026-12-20) Dieselbe Übung zweimal im Training (Finisher): „Letztes Mal“, graue Vorschlagswerte und Steigerung/Ziel je Block statt aus beiden Blöcken zusammen; zweiter Block mit Steigerung nur bei zweiter Plan-Zeile. Verlauf-Volumen robust bei fehlendem Gewicht.
 - [ ] A5 Code in mehrere Dateien aufteilen (ohne Build-Schritt, ES-Module), Verhalten unverändert.
 
 ## B – braucht Go (Design)

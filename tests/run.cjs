@@ -856,6 +856,40 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await z.close();
   }
 
+  console.log('„Letztes Mal“ je Block bei doppelter Übung (A50)');
+  {
+    const S1 = [{ ex: 'seit', w: 10, r: 15 }, { ex: 'seit', w: 10, r: 15 }, { ex: 'bank', w: 80, r: 8 }, { ex: 'bank', w: 80, r: 8 }, { ex: 'seit', w: 6, r: 20 }, { ex: 'seit', w: 6, r: 18 }];
+    const st = { updated: 1000, settings: { restBig: 0, restIso: 0 }, plan: { push: [['seit', 2, '12–15'], ['bank', 2, '6–8']], pull: [['klimm', 3, '6–10']], legs: [['squat', 3, '6–8']] }, custom: {}, mig: { klimm: 1 },
+      workouts: [{ id: 'a0', date: '2026-11-20', type: 'push', sets: [{ ex: 'seit', w: 9, r: 15 }, { ex: 'seit', w: 9, r: 15 }, { ex: 'bank', w: 77.5, r: 8 }] },
+        { id: 'a1', date: '2026-11-24', type: 'push', sets: S1 }, { id: 'a2', date: '2026-11-26', type: 'legs', sets: [{ ex: 'squat', w: 100, r: 8 }] }] };
+    const z = await newPage(st);
+    await z.evaluate(() => { location.hash = '#training' }); await z.waitForTimeout(150);
+    await z.selectOption('#addEx', 'seit'); await z.waitForTimeout(80);
+    const r = await z.evaluate(() => { const L = [...document.querySelectorAll('#train .ex .last')].map(x => x.textContent);
+      const ph = i => [...document.querySelectorAll(`#train input[data-i="${i}"][data-f="w"]`)].map(x => x.placeholder);
+      return { L, p0: ph(0), p2: ph(2), r2: [...document.querySelectorAll('#train input[data-i="2"][data-f="r"]')].map(x => x.placeholder) } });
+    ok(/: 10×15 · 10×15 → heute 11 kg probieren$/.test(r.L[0]), 'erster Block: nur seine Sätze, Steigerung aus seinen Sätzen');
+    ok(r.p0.join() === '10,10', 'erster Block: graue Werte 10 kg');
+    ok(/: 6×20 · 6×18$/.test(r.L[2]), 'Finisher: „Letztes Mal“ zeigt die Finisher-Sätze, ohne Steigerung (keine eigene Plan-Zeile)');
+    ok(r.p2.slice(0, 2).join() === '6,6' && r.r2.slice(0, 2).join() === '20,18', 'Finisher: graue Werte 6 kg × 20/18 (vorher 10 kg aus dem ersten Block)');
+    // Training ohne zweiten Block → Finisher sucht weiter zurück; nirgends einer → „Noch keine Werte“
+    const r2 = await z.evaluate(() => { S.workouts = S.workouts.filter(w => w.id !== 'a1'); rTraining(); return [...document.querySelectorAll('#train .ex .last')].map(x => x.textContent) });
+    ok(/: 9×15 · 9×15/.test(r2[0]) && /^Noch keine Werte/.test(r2[2]), 'ohne früheren Finisher: „Noch keine Werte“ statt Werte vom ersten Block');
+    // Plan mit derselben Übung zweimal: zweite Plan-Zeile gilt für den zweiten Block (auch in der Übersicht)
+    const r3 = await z.evaluate(() => { S.workouts.push({ id: 'a1', date: '2026-11-24', type: 'push', sets: [{ ex: 'seit', w: 10, r: 12 }, { ex: 'seit', w: 10, r: 12 }, { ex: 'bank', w: 80, r: 8 }, { ex: 'seit', w: 6, r: 20 }, { ex: 'seit', w: 6, r: 20 }] });
+      S.plan.push = [['seit', 2, '12–15'], ['bank', 2, '6–8'], ['seit', 2, '15–20']]; D = mkDraft('push'); rTraining(); rOverview();
+      return { L: [...document.querySelectorAll('#train .ex .last')].map(x => x.textContent), O: [...document.querySelectorAll('#nextCard li')].map(x => x.textContent) } });
+    ok(/10×12 · 10×12 → Ziel: 15 Wdh\./.test(r3.L[0]) && /6×20 · 6×20 → heute 7 kg probieren$/.test(r3.L[2]), 'zwei Plan-Zeilen: jeder Block mit eigenem Ziel/Steigerung');
+    ok(/Zuletzt: 10×12 · 10×12/.test(r3.O[0]) && /Zuletzt: 6×20 · 6×20 → heute 7 kg/.test(r3.O[2]), 'Übersicht „Als Nächstes“: jeder Block mit eigenen Werten');
+    // normale Trainings (Übung nur einmal) unverändert
+    const r4 = await z.evaluate(() => { const l = lastSets('bank'); return l && l.s.length === 1 && l.date === '2026-11-24' });
+    ok(r4, 'Übung nur einmal: „Letztes Mal“ wie bisher');
+    // Verlauf: Volumen auch mit Text-/fehlenden Werten eine Zahl
+    const r5 = await z.evaluate(() => { S.workouts.push({ id: 'v1', date: '2026-11-25', type: 'pull', sets: [{ ex: 'klimm', w: '80', r: '5' }, { ex: 'curl', r: 10 }] }); rHistory(); return document.querySelector('#hist').textContent });
+    ok(/400 kg bewegt/.test(r5) && !/NaN/.test(r5), 'Verlauf: Volumen mit fehlendem Gewicht bleibt eine Zahl');
+    await z.close();
+  }
+
   console.log('Kaputter Trainings-Entwurf beim Start (A46)');
   for (const [name, draft, check] of [
     ['Übung ohne Sätze, Satz null, Zahlwerte', { type: 'push', date: '2026-12-01', note: 5, ex: [{ id: 'bank', sets: [null, { w: 80, r: 8 }, { w: null }] }, { id: 'schraeg' }, null, { sets: [] }] },
