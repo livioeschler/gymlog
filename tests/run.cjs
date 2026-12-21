@@ -890,6 +890,42 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await z.close();
   }
 
+  console.log('Doppelte Plan-Übung im Training entfernen (A51)');
+  {
+    const st = { updated: 1000, settings: { restBig: 0, restIso: 0 }, plan: { push: [['seit', 2, '12–15'], ['bank', 2, '6–8'], ['seit', 2, '15–20']], pull: [['klimm', 3, '6–10']], legs: [['squat', 3, '6–8']] }, custom: {}, mig: { klimm: 1 }, workouts: [] };
+    const z = await newPage(st);
+    await z.evaluate(() => { D = mkDraft('push'); saveDraft(); location.hash = '#training' }); await z.waitForTimeout(150);
+    const ids = () => z.evaluate(() => D.ex.map(e => e.id).join());
+    ok(await ids() === 'seit,bank,seit', 'Plan mit Seitheben zweimal: drei Blöcke im Training');
+    // Finisher (letzter Block) entfernen → erster Seitheben-Block bleibt an seinem Platz
+    await z.click('#train button[data-act="rmex"][data-i="2"]'); await z.waitForTimeout(80);
+    ok(await ids() === 'seit,bank', 'Finisher entfernen: erster Seitheben-Block bleibt (vorher verschwand er mit)');
+    ok(await z.evaluate(() => { rTraining(); return D.ex.map(e => e.id).join() === 'seit,bank' && D.skip.join() === 'seit|1' }), 'nach erneutem Zeichnen bleibt es so (gemerkt als „seit|1“)');
+    // Erster Block ausgefüllt, dann Finisher entfernen → erster Block rutscht nicht ans Ende
+    await z.evaluate(() => { D = mkDraft('push'); D.ex[0].sets[0] = { w: '10', r: '15' }; saveDraft(); rTraining() });
+    await z.click('#train button[data-act="rmex"][data-i="2"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => { rTraining(); return D.ex.map(e => e.id).join() === 'seit,bank' && D.ex[0].sets[0].w === '10' }), 'ausgefüllter erster Block bleibt vorne mit seinen Werten');
+    // Ersten Block entfernen (Gerät besetzt) → Finisher bleibt
+    await z.evaluate(() => { D = mkDraft('push'); saveDraft(); rTraining() });
+    await z.click('#train button[data-act="rmex"][data-i="0"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => { rTraining(); return D.ex.map(e => e.id).join() === 'bank,seit' && D.skip.join() === 'seit' }), 'ersten Block entfernen: Finisher bleibt (gemerkt wie bisher als „seit“)');
+    // danach auch den Finisher entfernen → beide weg
+    await z.click('#train button[data-act="rmex"][data-i="1"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => { rTraining(); return D.ex.map(e => e.id).join() === 'bank' && D.skip.join() === 'seit,seit|1' }), 'beide Blöcke nacheinander entfernt: beide bleiben weg');
+    // Zusätzlich angehängte Übung entfernen ändert die Plan-Blöcke nicht
+    await z.evaluate(() => { D = mkDraft('push'); saveDraft(); rTraining() });
+    await z.selectOption('#addEx', 'seit'); await z.waitForTimeout(80);
+    await z.click('#train button[data-act="rmex"][data-i="3"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => { rTraining(); return D.ex.map(e => e.id).join() === 'seit,bank,seit' && !(D.skip || []).length }), 'angehängte Übung entfernen: Plan-Blöcke bleiben, nichts gemerkt');
+    // Speichern: nur die verbliebenen Blöcke
+    await z.evaluate(() => { D = mkDraft('push'); saveDraft(); rTraining() });
+    await z.click('#train button[data-act="rmex"][data-i="2"]'); await z.waitForTimeout(80);
+    await z.evaluate(() => { D.ex[0].sets[0] = { w: '10', r: '15' }; D.ex[1].sets[0] = { w: '80', r: '8' }; saveDraft(); rTraining() });
+    await z.click('#train button[data-act="save"]'); await z.waitForTimeout(100);
+    ok(await z.evaluate(() => { const w = S.workouts.at(-1); return w && w.sets.map(x => x.ex).join() === 'seit,bank' }), 'Training speichern: Sätze in richtiger Reihenfolge');
+    await z.close();
+  }
+
   console.log('Kaputter Trainings-Entwurf beim Start (A46)');
   for (const [name, draft, check] of [
     ['Übung ohne Sätze, Satz null, Zahlwerte', { type: 'push', date: '2026-12-01', note: 5, ex: [{ id: 'bank', sets: [null, { w: 80, r: 8 }, { w: null }] }, { id: 'schraeg' }, null, { sets: [] }] },

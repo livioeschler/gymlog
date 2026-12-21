@@ -451,9 +451,14 @@ function freshDate(){const t=iso(new Date());if(D.dateSet||touched()||D.date===t
    Bewusst gewählter Tag (Knopf Push/Pull/Legs) oder schon angepasster Entwurf (Notiz, entfernte/zusätzliche Übungen, Sätze geändert) bleibt */
 function followNext(){if(!D.auto||touched()||String(D.note||'').trim()||(D.skip&&D.skip.length)||D.ex.some(e=>e.extra||e.mod))return;const t=nextType();if(t===D.type)return;
  const nd=mkDraft(t,1);if(D.dateSet){nd.date=D.date;nd.dateSet=1}D=nd}
-function syncDraft(){followNext();freshDate();const plan=S.plan[D.type]||[],skip=D.skip||[],used=new Set(),out=[];
- for(const[id,n]of plan){if(skip.includes(id))continue;const e=D.ex.find(x=>x.id===id&&!used.has(x));
-  if(e){used.add(e);out.push(filled(e)||e.mod?e:{...e,sets:Array.from({length:n},()=>({w:'',r:''}))})}else out.push({id,sets:Array.from({length:n},()=>({w:'',r:''}))})}
+/* A51: entfernte Plan-Übung je Vorkommen merken – steht dieselbe Übung zweimal im Plan (z. B. Seitheben als Finisher), entfernt ✕ nur diesen Block.
+   Erstes Vorkommen wie bisher nur die ID („seit“), weitere mit Nummer („seit|1“). Früher verschwand mit dem Finisher auch der erste Block (bzw. rutschte ans Ende) */
+const skipKey=(id,p)=>p?`${id}|${p}`:id;
+function planBlocks(){const plan=S.plan[D.type]||[],skip=D.skip||[],used=new Set(),cnt={},out=[];
+ for(const[id,n]of plan){const p=cnt[id]=(cnt[id]??-1)+1;if(skip.includes(skipKey(id,p)))continue;const e=D.ex.find(x=>x.id===id&&!used.has(x));if(e)used.add(e);out.push([id,n,e,p])}return{out,used}}
+function syncDraft(){followNext();freshDate();const{out:pb,used}=planBlocks(),out=[];
+ for(const[id,n,e]of pb){
+  if(e)out.push(filled(e)||e.mod?e:{...e,sets:Array.from({length:n},()=>({w:'',r:''}))});else out.push({id,sets:Array.from({length:n},()=>({w:'',r:''}))})}
  for(const e of D.ex)if(!used.has(e)&&(e.extra||filled(e)))out.push(e);
  D.ex=out;saveDraft()}
 /* A43: Training nachtragen (Datum vor heute) → Vergleichswerte nur aus Trainings vor diesem Datum; heute/kein Datum → wie bisher alle */
@@ -495,7 +500,7 @@ $('#train').addEventListener('click',ev=>{const b=ev.target.closest('button');if
  case'rmex':{/* A26: Übung mit eingetragenen Sätzen erst nach Rückfrage entfernen */const e0=D.ex[i];if(!e0)break;if(filled(e0)&&pr!==e0){pendingRm=e0;break}
   /* A49: Pause gehört zu einem späteren Block derselben Übung → Vorkommen-Nummer mitrücken; gehört sie zum entfernten Block, keinem anderen zuordnen */
   const sp=R&&!R.done&&String(R.src||'').split('|'),ri=sp?restIdx(sp):-1;
-  const [e]=D.ex.splice(i,1);if(!e.extra)D.skip=[...(D.skip||[]),e.id];
+  const pb=e0.extra?null:planBlocks().out.find(x=>x[2]===e0);const [e]=D.ex.splice(i,1);if(!e.extra&&(pb||(S.plan[D.type]||[]).some(r=>r[0]===e.id)))D.skip=[...(D.skip||[]),skipKey(e.id,pb?pb[3]:0)];
   if(ri===i){R.src=`${sp[0]}|${sp[1]}|-1`;saveRest()}else if(ri>i&&D.ex[ri-1]){R.src=restSrc(ri-1,+sp[1]);saveRest()}break}
  case'nrm':break;
  case'addset':{const s=D.ex[i].sets,l=s[s.length-1];s.push({w:l&&!l.wu?l.w:'',r:''});D.ex[i].mod=1;break}
