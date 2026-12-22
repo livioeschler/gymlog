@@ -58,7 +58,9 @@ Regeln für die täglichen Durchläufe:
 - [x] A49 (erledigt 2026-12-19) Dieselbe Übung zweimal im Training (z. B. Seitheben am Ende nochmal als Finisher): Die Pause merkt sich jetzt auch, das wievielte Vorkommen gemeint ist. „danach: …“, Satz löschen/hinzufügen und Übung entfernen beziehen sich auf den richtigen Block.
 - [x] A50 (erledigt 2026-12-20) Dieselbe Übung zweimal im Training (Finisher): „Letztes Mal“, graue Vorschlagswerte und Steigerung/Ziel je Block statt aus beiden Blöcken zusammen; zweiter Block mit Steigerung nur bei zweiter Plan-Zeile. Verlauf-Volumen robust bei fehlendem Gewicht.
 - [x] A51 (erledigt 2026-12-21) Dieselbe Übung zweimal im Plan: ✕ beim Finisher im Training entfernte auch den ersten Block (bzw. schob ihn ausgefüllt ans Ende), ✕ beim ersten Block auch den Finisher. Jetzt wird je Vorkommen gemerkt.
-- [ ] A52 Idee: Plan-Seite – entfernt man im Plan eine Zeile einer doppelt vorhandenen Übung (z. B. den Finisher), während im Training-Entwurf schon ein Block per ✕ weggenommen wurde, können sich die gemerkten Vorkommen-Nummern verschieben (dann fehlt evtl. der falsche Block bis „Neu aus Plan laden“). Sehr selten – nur beobachten.
+- [x] A52 (erledigt 2026-12-22) Plan-Seite: Zeile einer doppelt vorhandenen Übung löschen oder verschieben rechnet im Training-Entwurf mit um, welcher Block per ✕ entfernt ist, welche eingetragenen Sätze zu welcher Zeile gehören und wohin die laufende Pause gehört.
+- [x] A53 (erledigt 2026-12-22) Performance: Zahlen-/Datums-Formatierer einmal anlegen statt bei jedem Wert – Neuzeichnen mit 450 Trainings 300 → 40 ms, Anzeige zeichengenau gleich.
+- [ ] A54 Idee: Kalender-Datei (.ics) bekommt bei jedem Herunterladen neue Termin-IDs – wer sie nach einer Plan-Änderung erneut importiert, hat die Termine doppelt. Feste IDs je Wochentag (z. B. `forge-MO@forge`) würden in Google Kalender die alten Termine ersetzen. Vorher klären, ob Livio die .ics überhaupt nutzt (Push-Erinnerungen sind Standard).
 - [ ] A5 Code in mehrere Dateien aufteilen (ohne Build-Schritt, ES-Module), Verhalten unverändert.
 
 ## B – braucht Go (Design)
@@ -93,6 +95,8 @@ Regeln für die täglichen Durchläufe:
 - [ ] B18 Zusatzsatz direkt aus der Pausen-Leiste: In der schwebenden Pausen-Leiste neben −15/+15 ein kleiner Knopf „+ Satz“, der bei der gerade trainierten Übung einen weiteren Satz (mit dem Gewicht des letzten Satzes) anhängt – praktisch, wenn es gut läuft und man noch einen Satz machen will, ohne zur Übung zu scrollen.
 
 - [ ] B19 Übersprungene Übungen wiederholen: Wurde im Training eine Plan-Übung per ✕ entfernt (Gerät besetzt), unten bei „Übung hinzufügen“ eine kleine graue Zeile „Entfernt: Kabel-Fliegende · zurückholen“ – ein Tipp holt sie an ihren Platz im Plan zurück, statt sie am Ende neu anzuhängen.
+
+- [ ] B20 Verlauf kürzer: Nur die letzten 20 Trainings anzeigen, darunter ein Knopf „Ältere anzeigen (N)“ im vorhandenen Knopf-Stil. Macht die Verlauf-Seite nach Monaten übersichtlicher und am Handy schneller (die Seite wird nach jedem Speichern neu gezeichnet).
 
 ## Später – niedrige Priorität (Prio 5, NICHT selbst umsetzen)
 Diese Punkte erst angehen, wenn alle A-Punkte erledigt und alle B-Vorschläge umgesetzt oder von Livio abgelehnt sind.

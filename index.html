@@ -220,7 +220,9 @@ h4{font:700 19px "Barlow Condensed",sans-serif;margin:20px 0 8px}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt=n=>(+n||0).toLocaleString('de-DE',{maximumFractionDigits:1});
+/* Formatierer einmal anlegen statt bei jeder Zahl/jedem Datum neu (toLocaleString erzeugt jedes Mal einen neuen) – gleiche Ausgabe, Verlauf/Statistik zeichnen mit langer Historie um ein Vielfaches schneller */
+const NF=new Intl.NumberFormat('de-DE',{maximumFractionDigits:1});
+const fmt=n=>NF.format(+n||0);
 const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:0};
 const LS='gymlog-state',LD='gymlog-draft';
 const MG=[['brust','Brust'],['latiss','Latissimus'],['ruecken','Oberer Rücken'],['schultern','Schultern'],['bizeps','Bizeps'],['trizeps','Trizeps'],['quads','Quadrizeps'],['beinbeuger','Beinbeuger'],['gesaess','Gesäß'],['adduktoren','Adduktoren'],['abduktoren','Abduktoren'],['waden','Waden'],['bauch','Bauch']];
@@ -271,7 +273,7 @@ function download(name,text,type){const u=URL.createObjectURL(new Blob([text],{t
 const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const monday=d=>{const x=new Date(d);x.setHours(0,0,0,0);x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
-const dShort=d=>d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'});
+const DF_S=new Intl.DateTimeFormat('de-DE',{weekday:'short',day:'numeric',month:'short'}),dShort=d=>DF_S.format(d);
 const sorted=()=>[...S.workouts].sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
 /* Sätze pro Muskel (A15): eingetragene Aufwärmsätze zählen nicht – das sind die Sätze VOR dem ersten schwersten Satz einer Übung,
    die höchstens 60 % davon wiegen (z. B. 40 kg vor 80 kg). Spätere leichtere Sätze (Drop-/Back-off-Sätze) zählen weiter; Körpergewichtsübungen immer */
@@ -563,7 +565,7 @@ $('#planCols').addEventListener('change',ev=>{const e=ev.target;
  if(e.dataset.add){if(e.value)S.plan[e.dataset.add].push([e.value,3,'8–12']);save();rPlan();rOverview();return}
  if(e.dataset.f){const row=S.plan[e.dataset.t][e.dataset.i];row[+e.dataset.f]=e.dataset.f==='1'?Math.max(1,Math.round(num(e.value))||1):e.value.trim();save();rOverview()}});
 $('#planCols').addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b)return;
- if(b.dataset.rm){S.plan[b.dataset.rm].splice(+b.dataset.i,1);save();rPlan();rOverview();return}
+ if(b.dataset.rm){const t=b.dataset.rm,i=+b.dataset.i;planEdit(t,[...S.plan[t].keys()].filter(k=>k!==i));save();rPlan();rOverview();return}
  if(b.dataset.new){newEx=b.dataset.new;rPlan();const n=document.querySelector('[data-nx=name]');if(n)n.focus();return}
  if(b.dataset.nxcancel){newEx=null;rPlan();return}
  if(b.dataset.nxsave){const c=b.closest('.card'),g=k=>c.querySelector(`[data-nx=${k}]`).value.trim(),n=g('name');
@@ -571,12 +573,27 @@ $('#planCols').addEventListener('click',ev=>{const b=ev.target.closest('button')
   const id='c'+Date.now().toString(36),m1=g('m1'),m2=g('m2'),m={[m1]:1};if(m2&&m2!==m1)m[m2]=.5;
   S.custom[id]={n,m};if(c.querySelector('[data-nx=bw]').checked)S.custom[id].bw=1;if(c.querySelector('[data-nx=big]').checked)S.custom[id].big=1;S.plan[b.dataset.nxsave].push([id,Math.max(1,Math.round(num(g('sets')))||3),g('reps')||'8–12']);newEx=null;save();rPlan();rOverview();
   if(!$('#train').contains(document.activeElement))rTraining()}});
+/* A52: Plan-Zeile entfernt oder verschoben – steht eine Übung doppelt im Plan (z. B. Seitheben als Finisher), zählen die Vorkommen danach anders.
+   Damit im Training-Entwurf der richtige Block entfernt bleibt (✕) und eingetragene Sätze beim richtigen Block bleiben, werden gemerkte Vorkommen
+   (D.skip), die Reihenfolge der Blöcke derselben Übung und die laufende Pause mit umgerechnet. keep = alte Zeilen-Nummern in neuer Reihenfolge (entfernte fehlen) */
+function planEdit(t,keep){const old=S.plan[t]||[];if(!D||D.type!==t){S.plan[t]=keep.map(i=>old[i]);return}
+ const oo=[],c={};old.forEach((r,i)=>{oo[i]=c[r[0]]=(c[r[0]]??-1)+1});
+ const nm={},cn={};keep.forEach(oi=>{const id=old[oi][0];(nm[id]=nm[id]||{})[oo[oi]]=cn[id]=(cn[id]??-1)+1});
+ const sp=R&&!R.done&&String(R.src||'').split('|'),ri=sp?restIdx(sp):-1,re=ri>=0?D.ex[ri]:null;
+ /* Blöcke im Entwurf, die bisher zu einer Plan-Zeile gehören (p = altes Vorkommen): je Übung so umsortieren, dass sie dem neuen Plan folgen –
+    der Block einer entfernten Zeile kommt ans Ende (eingetragene Sätze bleiben dann als Zusatz erhalten, leere fallen weg) */
+ const by={};for(const[id,,e,p]of planBlocks().out)if(e)(by[id]=by[id]||[]).push([e,nm[id]&&nm[id][p]!==undefined?nm[id][p]:1e9]);
+ for(const l of Object.values(by)){const pos=l.map(([e])=>D.ex.indexOf(e)).sort((a,b)=>a-b);[...l].sort((a,b)=>a[1]-b[1]).forEach(([e],k)=>{D.ex[pos[k]]=e})}
+ if(D.skip)D.skip=D.skip.flatMap(k=>{const m=String(k).match(/^(.+)\|(\d+)$/),id=m?m[1]:String(k),p=m?+m[2]:0;if(!old.some(r=>r[0]===id))return[k];
+  const q=nm[id]&&nm[id][p];return q===undefined?[]:[skipKey(id,q)]});
+ S.plan[t]=keep.map(i=>old[i]);syncDraft();
+ if(re){const ni=D.ex.indexOf(re);R.src=ni>=0?restSrc(ni,+sp[1]):`${sp[0]}|${sp[1]}|-1`;saveRest()}relabel()}
 /* Übungen per Drag & Drop sortieren */
 let drag=null;
 function moved(t,order){if(order.every((v,i)=>v===i))return;
  /* A42: Plan wurde während des Ziehens geändert (z. B. Synchronisierung von einem anderen Gerät) – alte Reihenfolge passt nicht mehr, sonst gingen Übungen verloren */
- const n=S.plan[t].length;if(order.length!==n||new Set(order).size!==n||order.some(i=>!(i>=0&&i<n))){rPlan();return}S.plan[t]=order.map(i=>S.plan[t][i]);
- /* Reihenfolge im Entwurf übernimmt syncDraft() – Notiz, gewähltes Datum, entfernte/zusätzliche Übungen bleiben (früher: Entwurf neu angelegt) */if(D.type===t)syncDraft();save();rPlan();rOverview();if(!$('#train').contains(document.activeElement))rTraining()}
+ const n=S.plan[t].length;if(order.length!==n||new Set(order).size!==n||order.some(i=>!(i>=0&&i<n))){rPlan();return}
+ /* Reihenfolge im Entwurf übernimmt syncDraft() (in planEdit) – Notiz, gewähltes Datum, entfernte/zusätzliche Übungen bleiben (früher: Entwurf neu angelegt) */planEdit(t,order);save();rPlan();rOverview();if(!$('#train').contains(document.activeElement))rTraining()}
 $('#planCols').addEventListener('pointerdown',ev=>{const h=ev.target.closest('[data-drag]');if(!h||ev.button>0)return;ev.preventDefault();
  const row=h.closest('.prow');drag={t:h.dataset.drag,row,list:row.parentElement,id:ev.pointerId};row.classList.add('dragging');drag.list.classList.add('busy');
  try{h.setPointerCapture(ev.pointerId)}catch(e){}});

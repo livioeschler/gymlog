@@ -926,6 +926,68 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await z.close();
   }
 
+  console.log('Doppelte Plan-Übung: Plan-Zeile entfernen/verschieben (A52)');
+  {
+    const st = { updated: 1000, settings: { restBig: 60, restIso: 60 }, plan: { push: [['seit', 2, '12–15'], ['bank', 2, '6–8'], ['seit', 2, '15–20']], pull: [['klimm', 3, '6–10']], legs: [['squat', 3, '6–8']] }, custom: {}, mig: { klimm: 1 }, workouts: [] };
+    const z = await newPage(st);
+    const fresh = () => z.evaluate(() => { S.plan.push = [['seit', 2, '12–15'], ['bank', 2, '6–8'], ['seit', 2, '15–20']]; D = mkDraft('push'); R = null; saveDraft(); rPlan(); rTraining() });
+    const ids = () => z.evaluate(() => D.ex.map(e => e.id).join());
+    await z.evaluate(() => { location.hash = '#plan' }); await z.waitForTimeout(100);
+    // Finisher im Training entfernt, dann im Plan die erste Seitheben-Zeile entfernt → Finisher bleibt weg (vorher tauchte er wieder auf)
+    await fresh(); await z.evaluate(() => { D.ex.splice(2, 1); D.skip = ['seit|1']; saveDraft() });
+    await z.click('#planCols button[data-rm="push"][data-i="0"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => { rTraining(); return D.ex.map(e => e.id).join() === 'bank' && D.skip.join() === 'seit' }), 'entfernter Finisher bleibt weg, wenn im Plan die erste Zeile gelöscht wird');
+    // Erster Block im Training entfernt, Plan-Zeile des Finishers gelöscht → erste Zeile bleibt weg (wie vorher)
+    await fresh(); await z.evaluate(() => { D.ex.splice(0, 1); D.skip = ['seit']; saveDraft() });
+    await z.click('#planCols button[data-rm="push"][data-i="2"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => { rTraining(); return D.ex.map(e => e.id).join() === 'bank' && D.skip.join() === 'seit' }), 'entfernter erster Block bleibt weg, wenn der Finisher im Plan gelöscht wird');
+    // Erster Block im Training entfernt, genau diese Plan-Zeile gelöscht → Merker fällt weg, Finisher bleibt
+    await fresh(); await z.evaluate(() => { D.ex.splice(0, 1); D.skip = ['seit']; saveDraft() });
+    await z.click('#planCols button[data-rm="push"][data-i="0"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => { rTraining(); return D.ex.map(e => e.id).join() === 'bank,seit' && !D.skip.length }), 'Plan-Zeile des entfernten Blocks gelöscht: Finisher bleibt, Merker weg');
+    // Beide Blöcke ausgefüllt, erste Plan-Zeile gelöscht → Finisher-Werte bleiben beim Finisher, Werte des ersten Blocks bleiben als Zusatz erhalten
+    await fresh(); await z.evaluate(() => { D.ex[0].sets[0] = { w: '10', r: '15' }; D.ex[2].sets[0] = { w: '6', r: '20' }; saveDraft() });
+    await z.click('#planCols button[data-rm="push"][data-i="0"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => { rTraining(); return D.ex.map(e => e.id + ':' + e.sets[0].w).join() === 'bank:,seit:6,seit:10' }), 'erste Zeile gelöscht: Finisher behält seine Werte, eingetragene Werte des ersten Blocks bleiben erhalten');
+    // Reihenfolge im Plan: Finisher nach oben → ausgefüllte Blöcke wandern mit ihrer Zeile, entfernter Block bleibt entfernt
+    await fresh(); await z.evaluate(() => { D.ex[0].sets[0] = { w: '10', r: '15' }; saveDraft(); moved('push', [2, 0, 1]) });
+    ok(await z.evaluate(() => { rTraining(); return D.ex.map(e => e.id + ':' + e.sets[0].w + ':' + e.sets.length).join() === 'seit::2,seit:10:2,bank::2' }), 'Finisher nach oben verschoben: Werte des ersten Blocks wandern mit seiner Zeile');
+    await fresh(); await z.evaluate(() => { D.ex.splice(2, 1); D.skip = ['seit|1']; D.ex[0].sets[0] = { w: '10', r: '15' }; saveDraft(); moved('push', [2, 0, 1]) });
+    ok(await z.evaluate(() => { rTraining(); return D.ex.map(e => e.id + ':' + e.sets[0].w).join() === 'seit:10,bank:' && D.skip.join() === 'seit' }), 'entfernter Finisher nach oben verschoben: bleibt entfernt, erster Block behält Werte');
+    // Laufende Pause gehört zum Finisher → zeigt nach dem Löschen der ersten Zeile weiter auf den Finisher
+    await fresh(); await z.evaluate(() => { D.ex[2].sets[0] = { w: '6', r: '20' }; saveDraft(); restAfter(2, 0) });
+    await z.click('#planCols button[data-rm="push"][data-i="0"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => { const i = restIdx(String(R.src).split('|')); return D.ex[i] && D.ex[i].sets[0].w === '6' && /Seitheben, Satz 2/.test(R.label) }), 'laufende Pause bleibt beim Finisher');
+    // Übung nur einmal im Plan: Löschen/Verschieben wie bisher
+    await z.evaluate(() => { S.plan.push = [['bank', 2, '6–8'], ['ohp', 2, '8–10'], ['fly', 2, '12–15']]; D = mkDraft('push'); D.ex[1].sets[0] = { w: '30', r: '8' }; saveDraft(); rPlan(); moved('push', [2, 1, 0]) });
+    ok(await ids() === 'fly,ohp,bank' && await z.evaluate(() => D.ex[1].sets[0].w === '30'), 'Übungen nur einmal im Plan: Verschieben wie bisher');
+    await z.click('#planCols button[data-rm="push"][data-i="0"]'); await z.waitForTimeout(80);
+    ok(await z.evaluate(() => { rTraining(); return D.ex.map(e => e.id).join() === 'ohp,bank' && S.plan.push.map(r => r[0]).join() === 'ohp,bank' }), 'Übungen nur einmal im Plan: Löschen wie bisher');
+    // anderer Trainingstag im Entwurf: Plan-Änderung lässt den Entwurf in Ruhe
+    await z.evaluate(() => { D = mkDraft('pull'); D.skip = ['klimm']; saveDraft(); moved('push', [1, 0]) });
+    ok(await z.evaluate(() => S.plan.push.map(r => r[0]).join() === 'bank,ohp' && D.type === 'pull' && D.skip.join() === 'klimm'), 'Plan eines anderen Tages geändert: Entwurf unverändert');
+    await z.close();
+  }
+
+  console.log('Zahlen und Datum schnell formatieren');
+  {
+    const r = await t.evaluate(() => {
+      const vals = [0, 1, 2.5, 82.5, 1234.56, 10000, -3.25, 0.05, 0.04, NaN, '7,5', '80', null, undefined, 1e6];
+      const nOk = vals.every(v => fmt(v) === (+v || 0).toLocaleString('de-DE', { maximumFractionDigits: 1 }));
+      const days = Array.from({ length: 400 }, (_, i) => new Date(2026, 0, 1 + i));
+      const dOk = days.every(d => dShort(d) === d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'short' }));
+      return { nOk, dOk, s: fmt(1234.56) + '|' + dShort(new Date(2026, 11, 22)) };
+    });
+    ok(r.nOk, 'Zahlen sehen genauso aus wie vorher (' + r.s + ')');
+    ok(r.dOk, 'Datum sieht genauso aus wie vorher');
+    const big = { updated: 1000, settings: {}, plan: clone2(await t.evaluate(() => DEF.plan)), custom: {}, mig: { klimm: 1 }, workouts: [] };
+    for (let i = 0; i < 450; i++) { const ty = ['push', 'pull', 'legs'][i % 3], d = new Date(2026, 11, 20 - 2 * i); big.workouts.push({ id: 'p' + i, date: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`, type: ty, sets: big.plan[ty].flatMap(([id, n]) => Array.from({ length: n }, () => ({ ex: id, w: 50 + i % 20, r: 8 }))), note: '' }) }
+    const z = await newPage(big);
+    const ms = await z.evaluate(() => { const t0 = performance.now(); for (let i = 0; i < 3; i++) renderAll(); return (performance.now() - t0) / 3 });
+    ok(ms < 150, `450 Trainings: alles neu zeichnen in ${ms.toFixed(0)} ms (vorher ca. 300 ms)`);
+    await z.close();
+  }
+
   console.log('Kaputter Trainings-Entwurf beim Start (A46)');
   for (const [name, draft, check] of [
     ['Übung ohne Sätze, Satz null, Zahlwerte', { type: 'push', date: '2026-12-01', note: 5, ex: [{ id: 'bank', sets: [null, { w: 80, r: 8 }, { w: null }] }, { id: 'schraeg' }, null, { sets: [] }] },
