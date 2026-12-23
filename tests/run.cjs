@@ -1035,6 +1035,40 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await ctx.close();
   }
 
+  console.log('Entwurf von einem früheren Tag speichern (A55)');
+  {
+    const z = await newPage({ ...clone2(legacy), workouts: [] });
+    await z.evaluate(() => { S.plan = clone(DEF.plan) });
+    const today = await z.evaluate(() => iso(new Date())), y = await z.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - 2); return iso(d) });
+    await z.evaluate(y => { location.hash = '#training'; D = mkDraft('push'); D.date = y; D.ex[0].sets[0] = { w: '80', r: '8' }; saveDraft(); rTraining() }, y); await z.waitForTimeout(150);
+    await z.click('#train button[data-act="save"]'); await z.waitForTimeout(100);
+    const m = await z.evaluate(() => [...document.querySelectorAll('#train .msg')].map(x => x.textContent).join('|'));
+    ok(/nicht heute/.test(m) && await z.evaluate(() => S.workouts.length === 0 && !!document.querySelector('#train [data-act="csave"]')), 'altes, nicht gewähltes Datum: Rückfrage, nichts gespeichert');
+    await z.click('#train [data-act="nsave"]'); await z.waitForTimeout(60);
+    await z.fill('#tDate', today); await z.dispatchEvent('#tDate', 'change'); await z.waitForTimeout(60);
+    await z.click('#train button[data-act="save"]'); await z.waitForTimeout(150);
+    ok(await z.evaluate(t => S.workouts.length === 1 && S.workouts[0].date === t, today), 'Datum auf heute geändert: speichert ohne Rückfrage mit heute');
+    await z.evaluate(y => { location.hash = '#training'; D = mkDraft('pull'); D.date = y; D.ex[0].sets[0] = { w: '0', r: '8' }; D.ex[1].sets[0] = { w: '60', r: '' }; saveDraft(); rTraining() }, y); await z.waitForTimeout(150);
+    await z.click('#train button[data-act="save"]'); await z.waitForTimeout(100);
+    const m2 = await z.evaluate(() => [...document.querySelectorAll('#train .msg')].map(x => x.textContent).join('|'));
+    ok(/keine Wdh\./.test(m2) && /nicht heute/.test(m2), 'Gewicht ohne Wdh. und altes Datum: eine gemeinsame Rückfrage');
+    await z.click('#train [data-act="csave"]'); await z.waitForTimeout(150);
+    ok(await z.evaluate(y => S.workouts.length === 2 && S.workouts.some(w => w.type === 'pull' && w.date === y), y), '„Trotzdem speichern“ behält das alte Datum');
+    await z.evaluate(y => { location.hash = '#training'; D = mkDraft('legs'); D.date = y; D.dateSet = 1; D.ex[0].sets[0] = { w: '100', r: '6' }; saveDraft(); rTraining() }, y); await z.waitForTimeout(150);
+    await z.click('#train button[data-act="save"]'); await z.waitForTimeout(150);
+    ok(await z.evaluate(() => S.workouts.length === 3), 'bewusst gewähltes Datum (nachtragen): keine Rückfrage');
+    await z.close();
+  }
+
+  console.log('Verlauf: doppelte Übung als eigene Zeile (A56)');
+  {
+    const z = await newPage({ ...clone2(legacy), workouts: [{ id: 'mh1', date: '2026-12-01', type: 'push', sets: [{ ex: 'seit', w: 10, r: 15 }, { ex: 'seit', w: 10, r: 14 }, { ex: 'bank', w: 80, r: 8 }, { ex: 'seit', w: 6, r: 20 }] }] });
+    const rows = await z.evaluate(() => [...document.querySelectorAll('#hist table tr')].map(r => r.textContent));
+    ok(rows.length === 3 && /Seitheben10×15 · 10×14$/.test(rows[0]) && /^Bankdrücken/.test(rows[1]) && /Seitheben6×20$/.test(rows[2]), 'Finisher steht als eigene Zeile an seiner Stelle');
+    ok(await z.evaluate(() => /4 Sätze/.test(document.querySelector('#hist summary').textContent) && /1\.050/.test(document.querySelector('#hist summary').textContent)), 'Satzanzahl und Volumen unverändert');
+    await z.close();
+  }
+
   console.log('Synchronisierung: hängende Verbindung');
   {
     const ctx = await browser.newContext({ serviceWorkers: 'block' });

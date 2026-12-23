@@ -523,8 +523,12 @@ $('#train').addEventListener('click',ev=>{const b=ev.target.closest('button');if
    if(miss){trainMsg=`Bei „${exName(miss[0].id)}“ fehlt in Satz ${miss[1]+1} das Gewicht – bitte eintragen (0 = ohne Gewicht).${miss[2]?' Das graue Feld zeigt nur das Gewicht vom letzten Mal.':''}`;break}}
   if(D.date&&D.date>iso(new Date())){trainMsg='Das Datum liegt in der Zukunft – bitte oben korrigieren.';break}
   /* A32: Gewicht eingetragen, aber Wdh. vergessen – dieser Satz würde still wegfallen (und Steigerung/„Letztes Mal“ verfälschen). Einmal nachfragen */
-  if(!(b.dataset.act==='csave'&&ps)){const open=[];for(const e of D.ex)e.sets.forEach((x,k)=>{if(!x.wu&&String(x.w).trim()!==''&&!(num(x.r)>0))open.push([e,k])});
-   if(open.length){const[e,k]=open[0];pendingSave=`Bei „${exName(e.id)}“ steht in Satz ${k+1} ein Gewicht, aber keine Wdh.${open.length>1?` (und bei ${open.length-1} weiteren ${open.length===2?'Satz':'Sätzen'})`:''} – ohne Wdh. wird der Satz nicht gespeichert.`;break}}
+  /* A55: Entwurf von einem früheren Tag, Datum nicht bewusst gewählt (z. B. Training angefangen, Speichern vergessen, Tage später weiter eingetragen) –
+     sonst landete das heutige Training still unter dem alten Datum (Verlauf, Woche, „Letztes Mal“). Einmal nachfragen, wie bei A32 */
+  if(!(b.dataset.act==='csave'&&ps)){const warn=[],open=[];for(const e of D.ex)e.sets.forEach((x,k)=>{if(!x.wu&&String(x.w).trim()!==''&&!(num(x.r)>0))open.push([e,k])});
+   if(open.length){const[e,k]=open[0];warn.push(`Bei „${exName(e.id)}“ steht in Satz ${k+1} ein Gewicht, aber keine Wdh.${open.length>1?` (und bei ${open.length-1} weiteren ${open.length===2?'Satz':'Sätzen'})`:''} – ohne Wdh. wird der Satz nicht gespeichert.`)}
+   if(!D.dateSet&&RX_D.test(D.date||'')&&D.date<iso(new Date()))warn.push(`Das Training hat das Datum ${dShort(parse(D.date))} (angefangen an dem Tag) – nicht heute. Stimmt das? Sonst oben das Datum ändern.`);
+   if(warn.length){pendingSave=warn.join(' ');break}}
   S.workouts.push({id:Date.now().toString(36),date:D.date||iso(new Date()),type:D.type,sets,note:D.note.trim()});
   D=mkDraft(nextType(),1);saveDraft();R=null;saveRest();rRest();save();
   /* Fokus liegt noch auf „Training speichern“ – sonst würde renderAll() das Formular nicht neu zeichnen und die alten Werte blieben stehen */
@@ -533,9 +537,11 @@ $('#train').addEventListener('click',ev=>{const b=ev.target.closest('button');if
 /* Verlauf */
 let confirmDel=null;
 function rHistory(){const ws=sorted();
- $('#hist').innerHTML=`<h2>Verlauf</h2>`+(ws.length?ws.map(w=>{/* A22: Aufwärmsätze (A) zählen nicht für Anzahl und Volumen */const ws0=w.sets.filter(s=>!s.wu),nwu=w.sets.length-ws0.length,vol=ws0.reduce((a,s)=>a+num(s.w)*num(s.r),0),by={};for(const s of w.sets)(by[s.ex]=by[s.ex]||[]).push(s);
+ $('#hist').innerHTML=`<h2>Verlauf</h2>`+(ws.length?ws.map(w=>{/* A22: Aufwärmsätze (A) zählen nicht für Anzahl und Volumen */const ws0=w.sets.filter(s=>!s.wu),nwu=w.sets.length-ws0.length,vol=ws0.reduce((a,s)=>a+num(s.w)*num(s.r),0),by=[];
+  /* A56: Sätze je Block in gespeicherter Reihenfolge – dieselbe Übung zweimal (Finisher) steht als eigene Zeile an ihrer Stelle statt mit dem ersten Block vermischt */
+  for(const s of w.sets){const g=by[by.length-1];if(g&&g[0]===s.ex)g[1].push(s);else by.push([s.ex,[s]])}
   return `<details><summary><span><b>${TY[w.type][0]}</b> · ${dShort(parse(w.date))}</span><span class="mut small">${ws0.length} ${ws0.length===1?'Satz':'Sätze'}${nwu?` (+${nwu} A)`:''} · ${fmt(vol)} kg bewegt</span></summary>
-  <table>${Object.entries(by).map(([id,s])=>`<tr><td>${esc(exName(id))}</td><td>${esc(setStr(s))}</td></tr>`).join('')}</table>
+  <table>${by.map(([id,s])=>`<tr><td>${esc(exName(id))}</td><td>${esc(setStr(s))}</td></tr>`).join('')}</table>
   ${w.note?`<p class="small">${esc(w.note)}</p>`:''}<p><button class="sm ghost" data-del="${esc(w.id)}">${confirmDel===w.id?'Wirklich löschen?':'Löschen'}</button></p></details>`}).join(''):'<div class="empty">Noch keine Trainings. Dein erstes erscheint hier, sobald du es speicherst.</div>')}
 $('#hist').addEventListener('click',ev=>{const b=ev.target.closest('[data-del]');if(!b)return;const id=b.dataset.del;
  if(confirmDel===id){S.workouts=S.workouts.filter(w=>w.id!==id);S.deleted.push(id);confirmDel=null;save();renderAll();return}confirmDel=id;
