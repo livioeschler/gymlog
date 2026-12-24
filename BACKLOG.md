@@ -63,6 +63,7 @@ Regeln für die täglichen Durchläufe:
 - [ ] A54 Idee: Kalender-Datei (.ics) bekommt bei jedem Herunterladen neue Termin-IDs – wer sie nach einer Plan-Änderung erneut importiert, hat die Termine doppelt. Feste IDs je Wochentag (z. B. `forge-MO@forge`) würden in Google Kalender die alten Termine ersetzen. Vorher klären, ob Livio die .ics überhaupt nutzt (Push-Erinnerungen sind Standard).
 - [x] A55 (erledigt 2026-12-23) Entwurf von einem früheren Tag (Speichern vergessen, Tage später weiter eingetragen) wurde still unter dem alten Datum gespeichert. Jetzt einmalige Rückfrage beim Speichern, außer das Datum wurde bewusst gewählt.
 - [x] A56 (erledigt 2026-12-23) Verlauf: doppelte Übung (Finisher) als eigene Zeile statt mit dem ersten Block vermischt.
+- [x] A57 (erledigt 2026-12-24) Gewichte mit bis zu 2 Nachkommastellen anzeigen (Kabel-/Maschinenstapel 11,25 / 26,25 kg wurden als „11,3“/„26,3“ angezeigt, auch im grauen Vorschlagsfeld). Wasser- und Volumen-Anzeigen unverändert (→ B22).
 - [ ] A5 Code in mehrere Dateien aufteilen (ohne Build-Schritt, ES-Module), Verhalten unverändert.
 
 ## B – braucht Go (Design)
@@ -101,6 +102,8 @@ Regeln für die täglichen Durchläufe:
 - [ ] B20 Verlauf kürzer: Nur die letzten 20 Trainings anzeigen, darunter ein Knopf „Ältere anzeigen (N)“ im vorhandenen Knopf-Stil. Macht die Verlauf-Seite nach Monaten übersichtlicher und am Handy schneller (die Seite wird nach jedem Speichern neu gezeichnet).
 
 - [ ] B21 Datum-Rückfrage mit Ein-Tipp-Lösung (ergänzt A55): In der Meldung „Das Training hat das Datum … – nicht heute“ zusätzlich ein Knopf „Mit heute speichern“, der das Datum auf heute setzt und direkt speichert – statt erst oben das Datumsfeld zu ändern.
+
+- [ ] B22 Wasser genauer anzeigen: Ein Glas (250 ml) erscheint heute als „0,3 l“, 2,75 l als „2,8 l“, und „noch 0,3 l“ statt „noch 0,25 l“. Vorschlag: Liter mit 2 Nachkommastellen („0,25 / 3,25 l“) oder kleine Mengen in ml („noch 250 ml“). Die große Zahl oben wird dadurch etwas breiter – deshalb Design.
 
 ## Später – niedrige Priorität (Prio 5, NICHT selbst umsetzen)
 Diese Punkte erst angehen, wenn alle A-Punkte erledigt und alle B-Vorschläge umgesetzt oder von Livio abgelehnt sind.

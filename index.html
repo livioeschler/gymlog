@@ -223,6 +223,9 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 /* Formatierer einmal anlegen statt bei jeder Zahl/jedem Datum neu (toLocaleString erzeugt jedes Mal einen neuen) – gleiche Ausgabe, Verlauf/Statistik zeichnen mit langer Historie um ein Vielfaches schneller */
 const NF=new Intl.NumberFormat('de-DE',{maximumFractionDigits:1});
 const fmt=n=>NF.format(+n||0);
+/* A57: Gewichte mit bis zu 2 Nachkommastellen – Maschinen-/Kabelstapel in 2,25- bzw. 1,25-kg-Schritten (z. B. 11,25 oder 26,25 kg) wurden als „11,3“/„26,3“ angezeigt,
+   auch als graues Vorschlagsgewicht (wer es abtippte, speicherte ein falsches Gewicht). Ganze und ,5-Werte sehen unverändert aus */
+const NF2=new Intl.NumberFormat('de-DE',{maximumFractionDigits:2}),fkg=n=>NF2.format(+n||0);
 const num=v=>{const x=parseFloat(String(v).replace(',','.'));return isFinite(x)?x:0};
 const LS='gymlog-state',LD='gymlog-draft';
 const MG=[['brust','Brust'],['latiss','Latissimus'],['ruecken','Oberer Rücken'],['schultern','Schultern'],['bizeps','Bizeps'],['trizeps','Trizeps'],['quads','Quadrizeps'],['beinbeuger','Beinbeuger'],['gesaess','Gesäß'],['adduktoren','Adduktoren'],['abduktoren','Abduktoren'],['waden','Waden'],['bauch','Bauch']];
@@ -290,7 +293,7 @@ const nextType=()=>{const l=sorted()[0];return l?ORDER[(ORDER.indexOf(l.type)+1)
    Der zweite Block sucht das letzte Training, in dem es auch einen zweiten Block gab – sonst „Noch keine Werte“ statt der schweren Werte vom ersten Block */
 function exGroups(sets,id){const g=[];let prev=false;for(const x of sets){if(x.ex===id){if(!prev)g.push([]);g[g.length-1].push(x);prev=true}else prev=false}return g}
 function lastSets(id,before,occ){occ=+occ||0;for(const w of sorted()){if(before&&!(w.date<before))continue;const g=exGroups(w.sets,id)[occ];if(!g)continue;const s=g.filter(x=>num(x.r)>0&&!x.wu);if(s.length)return{date:w.date,s,wu:g.filter(x=>num(x.r)>0&&x.wu)}}return null}
-const kgStr=x=>x.bw?(num(x.x)>0?`KG+${fmt(x.x)}`:num(x.x)<0?`KG−${fmt(-x.x)}`:'KG'):fmt(x.w);
+const kgStr=x=>x.bw?(num(x.x)>0?`KG+${fkg(x.x)}`:num(x.x)<0?`KG−${fkg(-x.x)}`:'KG'):fkg(x.w);
 const setStr=s=>s.map(x=>`${x.wu?'A ':''}${kgStr(x)}×${fmt(x.r)}`).join(' · ');
 /* Graue Vorschlagswerte im Training: Wurden letztes Mal mehr Sätze eingetragen als jetzt Satzzeilen da sind (z. B. Aufwärmsätze),
    die schwersten n Sätze in ihrer ursprünglichen Reihenfolge zeigen statt der ersten n */
@@ -357,7 +360,7 @@ $('#rest').addEventListener('click',ev=>{const b=ev.target.closest('button');if(
  saveRest();rRest()});
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')return;if(R)rRest();if(typeof D!=='undefined'&&D&&!$('#train').contains(document.activeElement)&&freshDate()){saveDraft();rTraining()}});
 rRest();
-const nextStr=n=>n?` → heute ${n.bw?kgStr(n):fmt(n.w)+' kg'} probieren`:'';
+const nextStr=n=>n?` → heute ${n.bw?kgStr(n):fkg(n.w)+' kg'} probieren`:'';
 /* A23 doppelte Progression: Noch nicht alle Arbeitssätze am oberen Ende des Wdh.-Bereichs → Ziel nennen (nur bei reinen Wdh.-Angaben wie „6–8“ oder „15“) */
 function repGoal(id,l,t,occ){if(!l||!l.s.length)return null;const p=planRow(id,t,occ);if(!p||!/^\s*\d+(\s*[–—-]\s*\d+)?\s*$/.test(String(p[2])))return null;const m=String(p[2]).match(/\d+/g);
  const top=+m[m.length-1],n=Math.max(1,Math.round(+p[1])||1);if(!(top>0))return null;
@@ -399,10 +402,10 @@ function rProg(){const el=$('#prog');if(!el)return;const by=progData(),ids=Objec
  <div class="row"><div><label for="pgEx">Übung</label><select id="pgEx">${ids.map(id=>`<option value="${esc(id)}" ${id===PG.ex?'selected':''}>${esc(exName(id))} (${by[id].length}×)</option>`).join('')}</select></div></div>
  <div class="types" style="margin-top:10px">${[['e','Geschätztes Max.'],['w','Schwerster Satz']].map(([k,l])=>`<button class="sm${PG.m===k?' on':''}" data-pm="${k}">${l}</button>`).join('')}</div>
  <div class="types" style="margin-top:8px">${[['3m','3 Monate'],['6m','6 Monate'],['all','Alles']].map(([k,l])=>`<button class="sm${PG.rg===k?' on':''}" data-pr="${k}">${l}</button>`).join('')}</div>
- ${pts.length?`<div class="stats"><div><b>${fmt(cur)} kg</b><span>aktuell</span></div><div><b>${fmt(best)} kg</b><span>Bestwert</span></div><div><b>${d0>0?'+':d0<0?'−':'±'}${fmt(Math.abs(d0))} kg</b><span>${PG.rg==='all'?'seit Beginn':'im Zeitraum'}</span></div><div><b>${pts.length}</b><span>Trainings</span></div></div>
+ ${pts.length?`<div class="stats"><div><b>${fkg(cur)} kg</b><span>aktuell</span></div><div><b>${fkg(best)} kg</b><span>Bestwert</span></div><div><b>${d0>0?'+':d0<0?'−':'±'}${fkg(Math.abs(d0))} kg</b><span>${PG.rg==='all'?'seit Beginn':'im Zeitraum'}</span></div><div><b>${pts.length}</b><span>Trainings</span></div></div>
  <div id="pgChart"></div><p class="last" id="pgTip" aria-live="polite"></p>`:'<div class="empty">Keine Trainings mit dieser Übung im Zeitraum – wähle „Alles“.</div>'}
  <p class="small mut">${PG.m==='e'?'Geschätztes Maximum = was du ungefähr für 1 Wiederholung schaffen würdest, berechnet aus Gewicht × Wiederholungen (Epley-Formel) – so zählen auch mehr Wiederholungen beim gleichen Gewicht als Fortschritt.':'Schwerster Satz = höchstes Gewicht in diesem Training, unabhängig von den Wiederholungen.'}${bw?' Inklusive Körpergewicht.':''}</p>
- ${pts.length?`<details class="recipe"><summary>Als Tabelle</summary><table class="ptab"><tr><th>Datum</th><th>Sätze</th><th>${PG.m==='e'?'Max. ≈':'Schwerster'}</th></tr>${[...pts].reverse().map(p=>`<tr><td>${esc(dShort(parse(p.date)))}</td><td>${esc(setStr(p.s))}</td><td>${fmt(v(p))} kg</td></tr>`).join('')}</table></details>`:''}`;
+ ${pts.length?`<details class="recipe"><summary>Als Tabelle</summary><table class="ptab"><tr><th>Datum</th><th>Sätze</th><th>${PG.m==='e'?'Max. ≈':'Schwerster'}</th></tr>${[...pts].reverse().map(p=>`<tr><td>${esc(dShort(parse(p.date)))}</td><td>${esc(setStr(p.s))}</td><td>${fkg(v(p))} kg</td></tr>`).join('')}</table></details>`:''}`;
  if(pts.length)drawProg(pts,v)}
 function drawProg(pts,v){const box=$('#pgChart');if(!box)return;const W=Math.max(260,box.clientWidth||$('#prog').clientWidth-40||600),H=Math.round(Math.min(260,Math.max(190,W*.5))),L=44,R=W>420?54:46,T=16,B=28;
  const ys=pts.map(v);let lo=Math.min(...ys),hi=Math.max(...ys);if(hi-lo<5){const m=(hi+lo)/2;lo=m-2.5;hi=m+2.5}
@@ -413,17 +416,17 @@ function drawProg(pts,v){const box=$('#pgChart');if(!box)return;const W=Math.max
  const xl=[0];if(pts.length>1)xl.push(pts.length-1);if(pts.length>4&&W>360)xl.splice(1,0,Math.floor((pts.length-1)/2));
  const sh=t=>new Date(t).toLocaleDateString('de-DE',{day:'numeric',month:'short'});
  const xy=pts.map((p,i)=>[X(ts[i]),Y(v(p))]),last=xy.at(-1);
- box.innerHTML=`<svg class="pchart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(exName(PG.ex))}: Verlauf von ${fmt(v(pts[0]))} auf ${fmt(v(pts.at(-1)))} kg über ${pts.length} Trainings">
+ box.innerHTML=`<svg class="pchart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(exName(PG.ex))}: Verlauf von ${fkg(v(pts[0]))} auf ${fkg(v(pts.at(-1)))} kg über ${pts.length} Trainings">
   ${ticks.map(y=>`<line class="gl" x1="${L}" x2="${W-R+8}" y1="${Y(y).toFixed(1)}" y2="${Y(y).toFixed(1)}"/><text x="${L-8}" y="${(Y(y)+4).toFixed(1)}" text-anchor="end">${fmt(y)}</text>`).join('')}
   ${xl.map(i=>`<text x="${xy[i][0].toFixed(1)}" y="${H-8}" text-anchor="${pts.length>1&&i===0?'start':pts.length>1&&i===pts.length-1?'end':'middle'}">${sh(ts[i])}</text>`).join('')}
   ${pts.length>1?`<polyline class="ln" points="${xy.map(([x,y])=>x.toFixed(1)+','+y.toFixed(1)).join(' ')}"/>`:''}
   <line class="cx" id="pgCx" y1="${T}" y2="${H-B}" x1="-10" x2="-10"/>
   ${pts.length<2||(W-L-R)/(pts.length-1)>=22?xy.map(([x,y])=>`<circle class="dt" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/>`).join(''):''}
   <circle class="dt" id="pgDot" r="6" cx="${last[0].toFixed(1)}" cy="${last[1].toFixed(1)}"/>
-  <text class="lab" x="${(last[0]+8).toFixed(1)}" y="${(last[1]-9).toFixed(1)}" text-anchor="${W-last[0]<R+30?'end':'start'}">${fmt(v(pts.at(-1)))}</text>
+  <text class="lab" x="${(last[0]+8).toFixed(1)}" y="${(last[1]-9).toFixed(1)}" text-anchor="${W-last[0]<R+30?'end':'start'}">${fkg(v(pts.at(-1)))}</text>
   <rect x="${L-10}" y="0" width="${W-L-R+20}" height="${H}" fill="transparent" id="pgHit"/></svg>`;
  const tip=i=>{const p=pts[i],[x,y]=xy[i];$('#pgCx').setAttribute('x1',x);$('#pgCx').setAttribute('x2',x);$('#pgDot').setAttribute('cx',x);$('#pgDot').setAttribute('cy',y);
-  $('#pgTip').textContent=`${dShort(parse(p.date))}: ${setStr(p.s)} → ${PG.m==='e'?'Max. ≈ ':''}${fmt(v(p))} kg`};
+  $('#pgTip').textContent=`${dShort(parse(p.date))}: ${setStr(p.s)} → ${PG.m==='e'?'Max. ≈ ':''}${fkg(v(p))} kg`};
  tip(pgSel>=0?pgSel:pts.length-1);if(pgSel<0)$('#pgCx').setAttribute('x1',-10),$('#pgCx').setAttribute('x2',-10);
  const hit=$('#pgHit'),near=ev=>{const r=box.querySelector('svg').getBoundingClientRect(),x=(ev.clientX-r.left)*W/r.width;let k=0;xy.forEach((q,i)=>{if(Math.abs(q[0]-x)<Math.abs(xy[k][0]-x))k=i});return k};
  hit.addEventListener('pointermove',ev=>{pgSel=near(ev);tip(pgSel)});hit.addEventListener('pointerdown',ev=>{pgSel=near(ev);tip(pgSel)});
@@ -473,9 +476,9 @@ function rTraining(){syncDraft();const bf=shownBefore=draftBefore(),opts=[...Obj
  ${D.ex.map((e,i)=>{const o=occ(i),l=lastSets(e.id,bf,o),bw=isBW(e.id),h0=hintSets(e.id,l,e.sets.filter(x=>!x.wu).length),lw=l?l.wu:[];let ki=0,kw=0;const h=e.sets.map(x=>x.wu?lw[kw++]:h0[ki++]);return `<div class="ex"><div class="exh"><b>${esc(exName(e.id))}</b><button class="sm ghost" data-act="rmex" data-i="${i}" aria-label="Übung entfernen">✕</button></div>
   ${pendingRm===e?`<div class="msg">Die eingetragenen Sätze dieser Übung gehen verloren. <button class="sm" data-act="rmex" data-i="${i}">Trotzdem entfernen</button> <button class="sm ghost" data-act="nrm">Abbrechen</button></div>`:''}
   <div class="last">${l?`Letztes Mal (${dShort(parse(l.date))}): ${esc(setStr(l.s))}${esc(progStr(e.id,l,D.type,o))}`:'Noch keine Werte – starte mit einem Gewicht, das du sauber schaffst.'}</div>
-  ${bw?`<div class="last">Körpergewicht (${fmt(bodyKg())} kg) wird automatisch gerechnet. Bei „+kg“ nur Zusatzgewicht eintragen – ohne Zusatz leer lassen, mit Unterstützung (Band/Maschine) negativ, z. B. −20.</div>`:''}
+  ${bw?`<div class="last">Körpergewicht (${fkg(bodyKg())} kg) wird automatisch gerechnet. Bei „+kg“ nur Zusatzgewicht eintragen – ohne Zusatz leer lassen, mit Unterstützung (Band/Maschine) negativ, z. B. −20.</div>`:''}
   <div class="sets"><span class="h" title="Aufwärmsatz">A</span><span class="h">Satz</span><span class="h">${bw?'+kg':'kg'}</span><span class="h">Wdh.</span><span></span>
-  ${e.sets.map((s,j)=>`<button class="sm wu${s.wu?' on':''}" data-act="wu" data-i="${i}" data-j="${j}" aria-pressed="${s.wu?'true':'false'}" aria-label="Satz ${j+1} als Aufwärmsatz markieren">A</button><span class="n${s.wu?' wuset':''}">${j+1}</span><input${s.wu?' class="wuset"':''} inputmode="decimal" aria-label="${bw?'Zusatzgewicht':'Gewicht'} Satz ${j+1}" data-i="${i}" data-j="${j}" data-f="w" value="${esc(s.w)}" placeholder="${bw?(h[j]&&h[j].bw?fmt(h[j].x||0):'0'):(h[j]?fmt(h[j].w):'kg')}"><input inputmode="numeric" aria-label="Wiederholungen Satz ${j+1}" data-i="${i}" data-j="${j}" data-f="r"${s.wu?' class="wuset"':''} value="${esc(s.r)}" placeholder="${h[j]?fmt(h[j].r):'Wdh.'}"><button class="sm ghost" data-act="rmset" data-i="${i}" data-j="${j}" aria-label="Satz löschen">−</button>`).join('')}</div>
+  ${e.sets.map((s,j)=>`<button class="sm wu${s.wu?' on':''}" data-act="wu" data-i="${i}" data-j="${j}" aria-pressed="${s.wu?'true':'false'}" aria-label="Satz ${j+1} als Aufwärmsatz markieren">A</button><span class="n${s.wu?' wuset':''}">${j+1}</span><input${s.wu?' class="wuset"':''} inputmode="decimal" aria-label="${bw?'Zusatzgewicht':'Gewicht'} Satz ${j+1}" data-i="${i}" data-j="${j}" data-f="w" value="${esc(s.w)}" placeholder="${bw?(h[j]&&h[j].bw?fkg(h[j].x||0):'0'):(h[j]?fkg(h[j].w):'kg')}"><input inputmode="numeric" aria-label="Wiederholungen Satz ${j+1}" data-i="${i}" data-j="${j}" data-f="r"${s.wu?' class="wuset"':''} value="${esc(s.r)}" placeholder="${h[j]?fmt(h[j].r):'Wdh.'}"><button class="sm ghost" data-act="rmset" data-i="${i}" data-j="${j}" aria-label="Satz löschen">−</button>`).join('')}</div>
   <button class="sm" style="margin-top:8px" data-act="addset" data-i="${i}">+ Satz</button></div>`}).join('')}
  <div class="row" style="margin-top:10px"><div><label for="addEx">Übung hinzufügen</label><select id="addEx"><option value="">Auswählen …</option>${opts.map(id=>`<option value="${esc(id)}">${esc(exName(id))}</option>`).join('')}<option value="__new">Eigene Übung anlegen …</option></select></div></div>
  <div id="newEx" class="row" style="display:none;margin-top:8px"><div><label for="nxName">Name</label><input id="nxName" placeholder="z. B. Butterfly Maschine"></div><div><label for="nxM">Hauptmuskel</label><select id="nxM">${MG.map(([k,l])=>`<option value="${k}">${l}</option>`).join('')}</select></div><button data-act="newex" style="flex:0 0 auto">Anlegen</button></div>

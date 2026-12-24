@@ -1116,6 +1116,28 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await ctx.close();
   }
 
+  console.log('Gewichte mit 2 Nachkommastellen (A57)');
+  {
+    const st = { updated: 1000, settings: { restBig: 0, restIso: 0, weight: 75.35 }, plan: { push: [['pushd', 2, '10–12'], ['bank', 2, '6–8'], ['dips', 2, '8–12']], pull: [['klimm', 3, '6–10']], legs: [['squat', 3, '6–8']] }, custom: {}, mig: { klimm: 1 },
+      workouts: [{ id: 'k1', date: '2026-11-20', type: 'push', sets: [{ ex: 'pushd', w: 22.25, r: 10 }, { ex: 'pushd', w: 22.25, r: 9 }, { ex: 'bank', w: 82.5, r: 8 }, { ex: 'bank', w: 82.5, r: 8 }, { ex: 'dips', w: 75.35 - 11.25, x: -11.25, bw: 1, r: 12 }, { ex: 'dips', w: 75.35 - 11.25, x: -11.25, bw: 1, r: 12 }] },
+        { id: 'k2', date: '2026-11-24', type: 'push', sets: [{ ex: 'pushd', w: 26.25, r: 12 }, { ex: 'pushd', w: 26.25, r: 12 }, { ex: 'bank', w: 82.5, r: 8 }, { ex: 'bank', w: 82.5, r: 8 }, { ex: 'dips', w: 75.35 - 11.25, x: -11.25, bw: 1, r: 12 }, { ex: 'dips', w: 75.35 - 11.25, x: -11.25, bw: 1, r: 12 }] }] };
+    const z = await newPage(st);
+    await z.evaluate(() => { D = mkDraft('push'); saveDraft(); location.hash = '#training' }); await z.waitForTimeout(150);
+    const r = await z.evaluate(() => ({ L: [...document.querySelectorAll('#train .ex .last')].map(x => x.textContent),
+      p0: [...document.querySelectorAll('#train input[data-i="0"][data-f="w"]')].map(x => x.placeholder), p2: [...document.querySelectorAll('#train input[data-i="2"][data-f="w"]')].map(x => x.placeholder) }));
+    ok(/: 26,25×12 · 26,25×12 → heute 27,25 kg probieren$/.test(r.L[0]), 'Kabel 26,25 kg: „Letztes Mal“ und Steigerung exakt (' + r.L[0] + ')');
+    ok(r.p0.length === 2 && r.p0.every(x => x === '26,25'), 'graues Vorschlagsgewicht 26,25 statt 26,3');
+    ok(/: 82,5×8 · 82,5×8/.test(r.L[1]), 'ganze und ,5-Gewichte unverändert');
+    ok(/KG−11,25×12/.test(r.L[2]) && r.p2.every(x => x === '-11,25') && /Körpergewicht \(75,35 kg\)/.test(r.L[3]), 'Körpergewicht/Unterstützung exakt (' + r.L[2] + ' | ' + r.p2.join('/') + ')');
+    await z.evaluate(() => { location.hash = '#verlauf' }); await z.waitForTimeout(120);
+    ok(await z.evaluate(() => /26,25×12/.test(document.querySelector('#hist').textContent) && !/26,3/.test(document.querySelector('#hist').textContent)), 'Verlauf zeigt 26,25');
+    await z.evaluate(() => { PG = { ex: 'pushd', m: 'w', rg: 'all' }; location.hash = '#uebersicht' }); await z.waitForTimeout(150);
+    const pg = await z.evaluate(() => ({ st: document.querySelector('#prog .stats').textContent, tip: document.querySelector('#pgTip').textContent }));
+    ok(/26,25 kg/.test(pg.st) && /\+4 kg/.test(pg.st) && /→ 26,25 kg$/.test(pg.tip), 'Fortschritt (schwerster Satz) exakt (' + pg.st + ')');
+    ok(await z.evaluate(() => fkg(0.1 + 0.2) === '0,3' && fkg(55.400000000000006) === '55,4' && fkg(80) === '80' && fkg('') === '0'), 'keine Rechen-Artefakte, leere Werte = 0');
+    await z.close();
+  }
+
   console.log('Alle Seiten rendern');
   for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan', 'essen', 'laufen']) {
     await t.evaluate(h => { location.hash = '#' + h }, h); await t.waitForTimeout(120);

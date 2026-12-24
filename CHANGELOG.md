@@ -2,6 +2,11 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-24 – Gewichte wie 11,25 oder 26,25 kg werden exakt angezeigt
+- **Genaue Gewichte (A57):** Alle Gewichte wurden auf eine Nachkommastelle gerundet angezeigt. Viele Kabelzüge und Maschinen haben Stapel in 2,25-kg- oder 1,25-kg-Schritten (z. B. 11,25 / 13,5 / 15,75 kg oder 25 kg + 1,25-kg-Zusatzgewicht). Ein Training mit 26,25 kg erschien dann bei „Letztes Mal“, im Verlauf und im Fortschritts-Diagramm als „26,3“, der Steigerungs-Vorschlag als „→ heute 27,3 kg“ – und vor allem stand im grauen Vorschlagsfeld „26,3“: Wer das abtippte, speicherte ein Gewicht, das es am Gerät gar nicht gibt. Dasselbe bei Unterstützung an der Dip-/Klimmzug-Maschine („KG−11,3“ statt „KG−11,25“). Jetzt werden Gewichte mit bis zu 2 Nachkommastellen gezeigt. Ganze und ,5-Werte (80, 82,5) sehen genau wie bisher aus; gespeichert war schon immer der exakte Wert – es ändert sich nur die Anzeige
+- **Tests:** 7 neue Prüfungen, jetzt 264 insgesamt. Gegenprobe: Mit dem alten Stand schlagen 5 davon fehl
+- Service-Worker-Cache auf gymlog-v56. Kein neues Datenformat, Layout unverändert (am Handy geprüft: auch „126,25“ passt ins Feld), Edge Function unverändert
+
 ## 2026-12-23 – Vergessenes Training landet nicht still unter einem alten Datum
 - **Datum-Rückfrage beim Speichern (A55):** Hat man ein Training angefangen, aber nicht gespeichert (z. B. App zugemacht), blieb der Entwurf mit dem Datum dieses Tages stehen. Trug man Tage später das neue Training darin ein, wurde es still unter dem *alten* Datum gespeichert – falscher Tag im Verlauf, in „Diese Woche“, im Fortschritts-Diagramm und beim „Letzten Mal“. Jetzt fragt „Training speichern“ in diesem Fall einmal nach („Das Training hat das Datum Mo., 21. Dez. – nicht heute. Stimmt das?“) mit den bekannten Knöpfen „Trotzdem speichern“ / „Abbrechen“. Wer das Datum oben selbst gewählt hat (Training nachtragen), wird nicht gefragt. Kommt zusätzlich die Frage „Gewicht ohne Wdh.“, erscheinen beide in einer Meldung
 - **Verlauf (A56):** Stand dieselbe Übung zweimal im Training (z. B. Seitheben als Finisher), zeigte der Verlauf beide Blöcke in einer Zeile vermischt („10×15 · 10×14 · 6×20“). Jetzt steht der Finisher als eigene Zeile an seiner Stelle – passend zu „Letztes Mal“ je Block (A50). Satzanzahl und kg bewegt unverändert
