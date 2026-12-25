@@ -490,7 +490,7 @@ function rTraining(){syncDraft();const bf=shownBefore=draftBefore(),opts=[...Obj
  <p class="small mut">Eingaben werden laufend als Entwurf gemerkt. Nur Sätze mit Wiederholungen zählen.</p>
  <div class="row" style="margin-top:6px"><div><label for="rBig">Pause Grundübungen (Sek.)</label><input id="rBig" inputmode="numeric" value="${esc(S.settings.restBig)}"></div><div><label for="rIso">Pause Isolation (Sek.)</label><input id="rIso" inputmode="numeric" value="${esc(S.settings.restIso)}"></div></div>
  <p class="small mut">Der Pausen-Timer startet, sobald du die Wiederholungen eines Satzes einträgst. 0 = aus. <b>A</b> = Aufwärmsatz: zählt nicht in Statistik, Steigerungs-Vorschlag und Fortschritt, danach startet kein Pausen-Timer.</p>`}
-$('#train').addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){if(freshDate()){const dd=$('#tDate');if(dd)dd.value=D.date}D.ex[t.dataset.i].sets[t.dataset.j][t.dataset.f]=t.value}else if(t.id==='tDate'){D.date=t.value;D.dateSet=1}else if(t.id==='tNote')D.note=t.value;else if(t.id==='rBig'||t.id==='rIso'){S.settings[t.id==='rBig'?'restBig':'restIso']=Math.max(0,Math.min(900,Math.round(num(t.value))));save();return}saveDraft()});
+$('#train').addEventListener('input',ev=>{const t=ev.target;if(t.dataset.f){const x=D.ex[t.dataset.i]?.sets[t.dataset.j];/* A59: Feld passt nicht mehr zum Entwurf (veraltete Anzeige) – neu zeichnen statt Absturz/falscher Übung */if(!x){rTraining();return}if(freshDate()){const dd=$('#tDate');if(dd)dd.value=D.date}x[t.dataset.f]=t.value}else if(t.id==='tDate'){D.date=t.value;D.dateSet=1}else if(t.id==='tNote')D.note=t.value;else if(t.id==='rBig'||t.id==='rIso'){S.settings[t.id==='rBig'?'restBig':'restIso']=Math.max(0,Math.min(900,Math.round(num(t.value))));save();return}saveDraft()});
 $('#train').addEventListener('change',ev=>{const t=ev.target;if(t.id==='tDate'){/* Handy (Datums-Auswahl) sofort, Tastatur erst beim Verlassen (sonst springt der Fokus beim Tippen der Jahreszahl) */if((document.activeElement!==t||matchMedia('(pointer:coarse)').matches)&&draftBefore()!==shownBefore)rTraining();return}if(t.dataset.f==='r'&&num(t.value)>0){restAfter(+t.dataset.i,+t.dataset.j);return}if(t.id!=='addEx')return;const v=ev.target.value;if(v==='__new'){$('#newEx').style.display='flex';$('#nxName').focus();return}
  if(v){D.ex.push({id:v,extra:1,sets:[{w:'',r:''},{w:'',r:''},{w:'',r:''}]});saveDraft();relabel();rTraining()}});
 /* A43: Datum per Tastatur geändert → beim Verlassen des Felds neu zeichnen; das angetippte Eingabefeld bekommt danach wieder den Fokus */
@@ -684,7 +684,9 @@ function rFood(){const s=S.settings,bmr=10*s.weight+6.25*s.height-5*s.age+(s.sex
  <div class="meal"><b>Summe</b><span><b>${fmt(sum[0])}</b></span><span><b>${sum[1]} g</b></span></div>
  ${kcal-sum[0]>60?`<p><b>Noch ${fmt(kcal-sum[0])} kcal bis zum Ziel</b> – zum Beispiel:</p><ul>${sug.map(a=>`<li>${a[0]} <span class="mut">(≈ ${a[1]} kcal, ${a[2]} g Eiweiß)</span></li>`).join('')}</ul>`:`<p class="mut">Passt ziemlich genau zu deinem Ziel. ${sum[0]-kcal>150?'Wenn es zu viel ist: Reis-Portionen etwas kleiner machen.':''}</p>`}
  <p class="small mut">Eiweiß im Beispieltag: ${sum[1]} g von ${pr} g Ziel. Alle Nährwerte sind gerundete Richtwerte.</p>`}
-$('#calc').addEventListener('change',ev=>{const k=ev.target.dataset.k;if(!k)return;const v=ev.target.value;S.settings[k]=k==='sex'?v:num(v)||DEF.settings[k];save();rFood()});
+$('#calc').addEventListener('change',ev=>{const k=ev.target.dataset.k;if(!k)return;const v=ev.target.value;S.settings[k]=k==='sex'?v:num(v)||DEF.settings[k];save();rFood();
+ /* A58: Körpergewicht bestimmt auch das Wasserziel (35 ml/kg) und den Hinweis bei Körpergewichtsübungen – Wasser-Karte daneben und Startseite sofort mitziehen */
+ if(k==='weight'){rWater();rStart()}});
 const REC=[['Teriyaki-Hähnchen-Bowl','4 Boxen · ≈ 640 kcal, 48 g Eiweiß pro Box',['600 g Hähnchenbrust','320 g Reis (roh)','800 g Brokkoli (TK geht)','2 EL Öl','4 EL Sojasauce, 1 EL Honig','2 Knoblauchzehen, 1 Stück Ingwer, Sesam'],['Reis kochen.','Hähnchen würfeln und in Öl 6–8 Min. scharf anbraten.','Sojasauce, Honig, Knoblauch und Ingwer dazu, 2 Min. einkochen.','Brokkoli 5 Min. dämpfen, alles auf 4 Boxen verteilen, Sesam drüber.'],'Kühlschrank 3 Tage – Box 4 einfrieren.','Mittag/Abend'],
  ['Chili con carne','4 Portionen · ≈ 620 kcal, 42 g Eiweiß',['500 g Rinderhack (5 % Fett)','1 Dose Kidneybohnen, 1 Dose Mais','700 g passierte Tomaten','2 Paprika, 2 Zwiebeln','Kreuzkümmel, Paprikapulver, Chili, Salz','280 g Reis (roh)'],['Zwiebeln und Hack krümelig anbraten, Gewürze kurz mitrösten.','Paprika, Tomaten, abgespülte Bohnen und Mais dazu.','20–30 Min. köcheln lassen, Reis nebenher kochen.','Abfüllen – friert sich super ein.'],'Kühlschrank 4 Tage, eingefroren 3 Monate.','Mittag/Abend'],
  ['Overnight Oats','4 Gläser · ≈ 620 kcal, 56 g Eiweiß',['240 g Haferflocken','1 kg Magerquark oder Skyr','60 g Whey (Vanille passt gut)','800 ml Milch','400 g Beeren (TK)','40 g Honig, Zimt'],['Quark, Whey, Milch, Honig und Zimt in einer Schüssel mit einem Löffel oder Schneebesen verrühren, bis keine Klümpchen mehr da sind (ca. 1 Minute). Whey macht die Masse dicker – bei Bedarf einen Schluck Milch mehr.','Haferflocken unterrühren, auf 4 Gläser verteilen.','Beeren obendrauf, über Nacht in den Kühlschrank.'],'Hält 4 Tage.','Frühstück'],
@@ -781,11 +783,16 @@ $('#drawer').addEventListener('click',ev=>{if(ev.target.closest('[data-close]')|
 addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#drawer').hidden)menu(false)});
 
 const VIEWS=['start','training','uebersicht','laufen','verlauf','plan','essen'];
-function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'start';$('#pgTitle').textContent=TITLES[v];document.title='Forge – '+TITLES[v];
+function route(){const h=location.hash.slice(1),v=VIEWS.includes(h)?h:'start';
+ /* A59: Training verlassen, während ein Feld dort noch den Fokus hat (z. B. Menü-Tipp ohne Fokuswechsel) – Feld abschließen, damit die Training-Seite beim
+    Zurückkommen und nach Plan-Änderungen neu gezeichnet wird (sonst konnten angezeigte Felder und Entwurf auseinanderlaufen) */
+ if(v!=='training'){const a=document.activeElement;if(a&&a!==document.body&&$('#train').contains(a))a.blur()}$('#pgTitle').textContent=TITLES[v];document.title='Forge – '+TITLES[v];
  if(v==='laufen'&&user&&Date.now()-gaLast>30*60000)syncGarmin();
  for(const x of VIEWS)document.getElementById('v-'+x).classList.toggle('on',x===v);
  /* A29: Lösch-Rückfrage im Verlauf gilt nicht mehr, sobald man die Seite verlässt */if(v!=='verlauf'&&confirmDel){confirmDel=null;rHistory()}
  if(v==='uebersicht')rProg();
+ /* A58: Wasserziel hängt von Gewicht und Trainingstagen ab (Plan-Seite) – beim Öffnen von Start/Ernährung frisch berechnen statt alten Stand zeigen */
+ if(v==='start')rStart();if(v==='essen')rWater();
  /* Training-Seite beim Öffnen immer aus dem aktuellen Entwurf zeichnen (z. B. nach Speichern, Plan-Änderung oder Sync) – nie mitten im Eintippen */
  if(v==='training'&&!$('#train').contains(document.activeElement))rTraining();
  document.querySelectorAll('#drawer a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))}

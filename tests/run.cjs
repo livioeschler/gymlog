@@ -1138,6 +1138,45 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await z.close();
   }
 
+  console.log('Wasserziel folgt Gewicht und Trainingstagen (A58), Training verlassen schließt Eingabe ab (A59)');
+  {
+    const z = await newPage({ updated: 1, settings: { weight: 80, days: [] }, plan: clone2({ push: [['bank', 3, '6–8'], ['seit', 3, '12–15']], pull: [['klimm', 3, '6–10']], legs: [['squat', 3, '6–8']] }), custom: {}, mig: { klimm: 1 }, workouts: [] });
+    const g = () => z.evaluate(() => ({ water: document.querySelector('#water b').textContent, mini: document.querySelector('#waterMini b').textContent, goal: lit(waterGoal(iso(new Date()))) }));
+    await z.evaluate(() => { location.hash = '#essen' }); await z.waitForTimeout(120);
+    const g0 = await g();
+    ok(g0.water.endsWith(' / 2,8 l'), 'Ausgangslage 80 kg → 2,8 l (' + g0.water + ')');
+    await z.fill('#f-weight', '90'); await z.press('#f-weight', 'Tab'); await z.waitForTimeout(100);
+    const g1 = await g();
+    ok(g1.water.endsWith(' / ' + g1.goal + ' l') && g1.goal === '3,3' && g1.mini === g1.water, 'Gewicht geändert → Wasser-Karte und Startseite sofort neu (' + g1.water + ' / ' + g1.mini + ')');
+    // Heute als Trainingstag auf der Plan-Seite → +0,5 l, beim Öffnen von Ernährung/Start sichtbar
+    await z.evaluate(() => { location.hash = '#plan' }); await z.waitForTimeout(100);
+    await z.evaluate(() => document.querySelector(`[data-day="${new Date().getDay()}"]`).click()); await z.waitForTimeout(100);
+    await z.evaluate(() => { location.hash = '#essen' }); await z.waitForTimeout(100);
+    const g2 = await g();
+    ok(g2.goal === '3,8' && g2.water.endsWith(' / 3,8 l'), 'Trainingstag geändert → Wasserziel beim Öffnen aktuell (' + g2.water + ')');
+    await z.evaluate(() => { location.hash = '#start' }); await z.waitForTimeout(100);
+    ok((await g()).mini.endsWith(' / 3,8 l'), 'Startseite zeigt aktuelles Wasserziel');
+    // Körpergewicht-Hinweis im Training folgt dem neuen Gewicht
+    await z.evaluate(() => { D = mkDraft('pull'); saveDraft(); location.hash = '#training' }); await z.waitForTimeout(120);
+    ok(await z.evaluate(() => /Körpergewicht \(90 kg\)/.test(document.querySelector('#train').textContent)), 'Training zeigt neues Körpergewicht');
+    // A59: Feld im Training hat noch den Fokus, Seite wird verlassen (Menü-Tipp ohne Fokuswechsel) → Eingabe abgeschlossen, Training wird später neu gezeichnet
+    await z.evaluate(() => { location.hash = '#start' }); await z.waitForTimeout(80);
+    await z.evaluate(() => { D = mkDraft('push'); saveDraft(); location.hash = '#training' }); await z.waitForTimeout(120);
+    await z.fill('#train input[data-i="1"][data-j="0"][data-f="w"]', '10');
+    await z.evaluate(() => { location.hash = '#plan' }); await z.waitForTimeout(50);
+    ok(await z.evaluate(() => !document.querySelector('#train').contains(document.activeElement)), 'Training verlassen: Feld verliert den Fokus');
+    // Plan-Zeile „Bankdrücken“ entfernen → Entwurf ändert sich; zurück im Training stimmen Anzeige und Entwurf überein
+    await z.evaluate(() => document.querySelector('[data-rm="push"][data-i="0"]').click()); await z.waitForTimeout(80);
+    await z.evaluate(() => { location.hash = '#training' }); await z.waitForTimeout(120);
+    const tr = await z.evaluate(() => ({ dom: [...document.querySelectorAll('#train .exh b')].map(b => b.textContent), d: D.ex.map(e => exName(e.id)), v: document.querySelector('#train input[data-i="0"][data-j="0"][data-f="w"]').value }));
+    ok(tr.dom.join() === tr.d.join() && tr.d[0] === 'Seitheben' && tr.v === '10', 'nach Plan-Änderung: Anzeige = Entwurf, Wert bleibt bei Seitheben (' + tr.dom.join() + ')');
+    // veraltetes Feld (passt nicht mehr zum Entwurf) → kein Absturz, Seite wird neu gezeichnet
+    const e0 = errors.length;
+    await z.evaluate(() => { const i = document.querySelector('#train input[data-i="0"][data-j="0"][data-f="r"]'); D.ex = D.ex.slice(1); i.value = '8'; i.dispatchEvent(new Event('input', { bubbles: true })) }); await z.waitForTimeout(80);
+    ok(errors.length === e0 && await z.evaluate(() => document.querySelectorAll('#train .ex').length === D.ex.length), 'veraltetes Eingabefeld: kein Fehler, Anzeige neu');
+    await z.close();
+  }
+
   console.log('Alle Seiten rendern');
   for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan', 'essen', 'laufen']) {
     await t.evaluate(h => { location.hash = '#' + h }, h); await t.waitForTimeout(120);

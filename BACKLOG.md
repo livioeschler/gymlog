@@ -64,6 +64,9 @@ Regeln für die täglichen Durchläufe:
 - [x] A55 (erledigt 2026-12-23) Entwurf von einem früheren Tag (Speichern vergessen, Tage später weiter eingetragen) wurde still unter dem alten Datum gespeichert. Jetzt einmalige Rückfrage beim Speichern, außer das Datum wurde bewusst gewählt.
 - [x] A56 (erledigt 2026-12-23) Verlauf: doppelte Übung (Finisher) als eigene Zeile statt mit dem ersten Block vermischt.
 - [x] A57 (erledigt 2026-12-24) Gewichte mit bis zu 2 Nachkommastellen anzeigen (Kabel-/Maschinenstapel 11,25 / 26,25 kg wurden als „11,3“/„26,3“ angezeigt, auch im grauen Vorschlagsfeld). Wasser- und Volumen-Anzeigen unverändert (→ B22).
+- [x] A58 (erledigt 2026-12-25) Wasserziel sofort aktualisieren, wenn Körpergewicht (Ernährungsrechner) oder Trainingstage (Plan) geändert werden – vorher zeigten Wasser-Karte und Startseite bis zum nächsten Neustart/Sync das alte Ziel.
+- [x] A59 (erledigt 2026-12-25) Absicherung Training: Beim Verlassen der Training-Seite ein dort noch aktives Eingabefeld abschließen, und ein Feld, das nicht mehr zum Entwurf passt, löst Neuzeichnen statt Absturz aus (z. B. Plan-Zeile entfernt, während das Feld den Fokus hatte – in Chrome nicht möglich, auf dem iPhone nicht sicher ausgeschlossen).
+- [ ] A60 Idee: Wasser-Push (Edge Function) rechnet das Tagesziel selbst – prüfen, ob es dieselbe Formel (35 ml/kg, +0,5 l Trainingstag, gelerntes Ziel, eigenes Ziel) nutzt wie die App. Nur beim nächsten nötigen Edge-Function-Deploy.
 - [ ] A5 Code in mehrere Dateien aufteilen (ohne Build-Schritt, ES-Module), Verhalten unverändert.
 
 ## B – braucht Go (Design)
@@ -104,6 +107,8 @@ Regeln für die täglichen Durchläufe:
 - [ ] B21 Datum-Rückfrage mit Ein-Tipp-Lösung (ergänzt A55): In der Meldung „Das Training hat das Datum … – nicht heute“ zusätzlich ein Knopf „Mit heute speichern“, der das Datum auf heute setzt und direkt speichert – statt erst oben das Datumsfeld zu ändern.
 
 - [ ] B22 Wasser genauer anzeigen: Ein Glas (250 ml) erscheint heute als „0,3 l“, 2,75 l als „2,8 l“, und „noch 0,3 l“ statt „noch 0,25 l“. Vorschlag: Liter mit 2 Nachkommastellen („0,25 / 3,25 l“) oder kleine Mengen in ml („noch 250 ml“). Die große Zahl oben wird dadurch etwas breiter – deshalb Design.
+
+- [ ] B23 Körpergewicht direkt im Training ändern: Im vorhandenen grauen Hinweis bei Körpergewichtsübungen („Körpergewicht (80 kg) wird automatisch gerechnet“) die Zahl antippbar machen – ein kleines Eingabefeld erscheint an der Stelle, Änderung gilt sofort (auch für Wasserziel und Ernährung). Spart den Umweg über die Ernährungs-Seite, wenn man sich morgens gewogen hat.
 
 ## Später – niedrige Priorität (Prio 5, NICHT selbst umsetzen)
 Diese Punkte erst angehen, wenn alle A-Punkte erledigt und alle B-Vorschläge umgesetzt oder von Livio abgelehnt sind.
