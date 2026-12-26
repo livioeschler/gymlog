@@ -722,8 +722,8 @@ function rStart(){rWeek();const t=iso(new Date()),ml=(S.water||{})[t]||0,g=water
  $('#waterMini').innerHTML=`<h3>Wasser heute</h3><p style="margin:6px 0 10px"><b style="font:700 30px/1 'Barlow Condensed',sans-serif">${lit(ml)} / ${lit(g)} l</b> <span class="small mut">${ml>=g?'Ziel erreicht':`noch ${lit(g-ml)} l`}</span></p>
  <div class="row"><button class="pri" data-w="250">+ 250 ml</button><button data-w="500">+ 500 ml</button></div>`;
  const r=GA.find(isRun);
- $('#runMini').innerHTML=`<h3>Letzter Lauf</h3>${r?`<p style="margin:6px 0 4px"><b style="font:700 30px/1 'Barlow Condensed',sans-serif">${fmt(r.data.distance/1000)} km</b> <span class="small mut">${esc(runDate(r))}</span></p>
- <p class="small mut" style="margin:0">${esc(dur(r.data.duration))} · ${esc(pace(r))}${r.data.avg_hr?` · Ø ${Math.round(r.data.avg_hr)} bpm`:''}</p>`:'<p class="small mut" style="margin:6px 0 0">Noch keine Läufe – verbinde Garmin unter Laufen.</p>'}
+ $('#runMini').innerHTML=`<h3>Letzter Lauf</h3>${r?`<p style="margin:6px 0 4px"><b style="font:700 30px/1 'Barlow Condensed',sans-serif">${+r.data.distance>0?fmt(r.data.distance/1000)+' km':esc(dur(r.data.duration))}</b> <span class="small mut">${esc(runDate(r))}</span></p>
+ <p class="small mut" style="margin:0">${esc(dur(r.data.duration))}${+r.data.distance>0?` · ${esc(pace(r))}`:''}${r.data.avg_hr?` · Ø ${Math.round(r.data.avg_hr)} bpm`:''}</p>`:'<p class="small mut" style="margin:6px 0 0">Noch keine Läufe – verbinde Garmin unter Laufen.</p>'}
  <p class="small" style="margin:8px 0 0"><a href="#laufen">Alle Aktivitäten</a></p>`}
 /* A17: jede Wasser-Änderung bekommt einen Zeitstempel pro Tag (wst) – beim Zusammenführen gewinnt pro Tag die zuletzt geänderte Seite */
 function addWater(ml){const t=iso(new Date());S.water=S.water||{};S.wst=S.wst||{};S.water[t]=Math.max(0,(S.water[t]||0)+ml);S.wst[t]=Date.now();save();rWater();rStart()}
@@ -736,7 +736,9 @@ const isRun=a=>/running/i.test(a.data&&a.data.type||'');
 const runDate=a=>{const d=a.data.start_local?new Date(String(a.data.start_local).replace(' ','T')):new Date(a.start_time);return d.toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})+', '+d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})};
 const dur=s=>{s=Math.round(+s||0);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h?`${h}:${String(m).padStart(2,'0')} h`:`${m}:${String(x).padStart(2,'0')} min`};
 const paceSec=a=>{const km=(+a.data.distance||0)/1000;return km>.05?(+(a.data.moving||a.data.duration)||0)/km:0};
-const pace=a=>{const p=paceSec(a);return p?`${Math.floor(p/60)}:${String(Math.round(p%60)).padStart(2,'0')} /km`:'–'};
+/* Pace als m:ss – erst auf ganze Sekunden runden, sonst wurde z. B. 5:59,7 als „5:60“ statt „6:00“ angezeigt */
+const paceTxt=p=>{const x=Math.round(p);return`${Math.floor(x/60)}:${String(x%60).padStart(2,'0')}`};
+const pace=a=>{const p=paceSec(a);return p?`${paceTxt(p)} /km`:'–'};
 const runsSince=d=>GA.filter(a=>isRun(a)&&new Date(a.start_time)>=d);
 const typeName=t=>({running:'Laufen',trail_running:'Trail',treadmill_running:'Laufband',track_running:'Bahn',cycling:'Rad',road_biking:'Rennrad',mountain_biking:'MTB',walking:'Gehen',hiking:'Wandern',strength_training:'Kraft',swimming:'Schwimmen',lap_swimming:'Schwimmen'}[t]||String(t||'Aktivität').replace(/_/g,' '));
 async function loadGarmin(){if(!sb||!user)return;const {data,error}=await sb.from('garmin_activities').select('id,start_time,data').order('start_time',{ascending:false}).limit(300);
@@ -750,10 +752,10 @@ async function syncGarmin(){if(gaBusy)return;if(!sb||!user){gaMsg='Bitte zuerst 
   gaLast=Date.now();try{localStorage.setItem(LGT,String(gaLast))}catch(e){}gaMsg='';await loadGarmin()}
  catch(e){gaMsg='Synchronisierung fehlgeschlagen: '+(e&&e.message||e)}finally{gaBusy=false;rLaufen()}}
 function rLaufen(){const now=new Date(),m0=monday(now),mo=new Date(now.getFullYear(),now.getMonth(),1),d30=new Date(Date.now()-30*864e5);
- const sum=l=>l.reduce((a,r)=>a+(+r.data.distance||0),0)/1000,r30=runsSince(d30),pAvg=(()=>{const km=sum(r30),s=r30.reduce((a,r)=>a+(+(r.data.moving||r.data.duration)||0),0);return km?s/km:0})();
+ const sum=l=>l.reduce((a,r)=>a+(+r.data.distance||0),0)/1000,r30=runsSince(d30),pAvg=(()=>{/* nur Läufe mit Distanz – ein Lauf ohne km (z. B. Laufband ohne Distanz) würde sonst nur Zeit beitragen und die Ø-Pace verfälschen */const rd=r30.filter(r=>paceSec(r)>0),km=sum(rd),s=rd.reduce((a,r)=>a+(+(r.data.moving||r.data.duration)||0),0);return km?s/km:0})();
  const list=GA.filter(a=>gaFilter==='all'||isRun(a));
  $('#runs').innerHTML=`<h2>Laufen</h2>
- <div class="stats"><div><b>${fmt(sum(runsSince(m0)))} km</b><span>diese Woche</span></div><div><b>${fmt(sum(runsSince(mo)))} km</b><span>dieser Monat</span></div><div><b>${r30.length}</b><span>Läufe (30 Tage)</span></div><div><b>${pAvg?`${Math.floor(pAvg/60)}:${String(Math.round(pAvg%60)).padStart(2,'0')}`:'–'}</b><span>Ø Pace /km (30 Tage)</span></div></div>
+ <div class="stats"><div><b>${fmt(sum(runsSince(m0)))} km</b><span>diese Woche</span></div><div><b>${fmt(sum(runsSince(mo)))} km</b><span>dieser Monat</span></div><div><b>${r30.length}</b><span>Läufe (30 Tage)</span></div><div><b>${pAvg?paceTxt(pAvg):'–'}</b><span>Ø Pace /km (30 Tage)</span></div></div>
  <div class="row"><button class="pri" id="gaSync" ${gaBusy?'disabled':''}>${gaBusy?'Synchronisiere …':'Mit Garmin synchronisieren'}</button>
   <div class="types" style="flex:0 1 auto"><button class="sm${gaFilter==='run'?' on':''}" data-gf="run">Läufe</button><button class="sm${gaFilter==='all'?' on':''}" data-gf="all">Alle</button></div></div>
  <p class="small mut">${gaLast?`Zuletzt synchronisiert: ${new Date(gaLast).toLocaleString('de-DE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}`:'Noch nie synchronisiert.'}</p>

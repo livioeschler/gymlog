@@ -2,6 +2,13 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-26 – Lauf-Pace stimmt auf die Sekunde
+- **Pace-Anzeige (A61):** Die Pace wurde in Minuten und Sekunden getrennt gerundet. Lag ein Lauf z. B. bei 5:59,7 min/km, stand „5:60 /km“ da statt „6:00 /km“ – in der Lauf-Liste, auf der Startseite („Letzter Lauf“) und bei der Ø-Pace der letzten 30 Tage. Jetzt wird zuerst auf ganze Sekunden gerundet. Alle anderen Werte sehen genau aus wie bisher
+- **Ø-Pace (30 Tage):** Ein Lauf ohne Distanz (z. B. Laufband ohne km-Angabe) zählte mit seiner Zeit, aber ohne Kilometer in die Durchschnitts-Pace – sie wirkte dadurch deutlich langsamer (Beispiel: 15 km in 80 min + 30 min Laufband → „7:20“ statt „5:20“). Jetzt zählen nur Läufe mit Distanz. Die km-Summen sind unverändert
+- **Letzter Lauf ohne Distanz:** Die Startseite zeigte dann „0 km“ und „· –“. Jetzt steht – wie schon in der Lauf-Liste – die Dauer da
+- **Tests:** 5 neue Prüfungen, jetzt 277 insgesamt. Gegenprobe: Mit dem alten Stand schlagen alle 5 fehl
+- Service-Worker-Cache auf gymlog-v58. Kein neues Datenformat, Layout unverändert, Edge Function unverändert
+
 ## 2026-12-25 – Wasserziel stimmt sofort nach Gewichts- oder Trainingstag-Änderung
 - **Wasserziel (A58):** Das Tagesziel hängt vom Körpergewicht (35 ml/kg) und davon ab, ob heute Trainingstag ist (+0,5 l). Änderte man das Gewicht im Ernährungsrechner, stand in der Wasser-Karte direkt daneben und auf der Startseite weiter das alte Ziel (z. B. 80 → 90 kg: weiter „2,8 l“ statt „3,3 l“), ebenso nach dem Ändern der Trainingstage auf der Plan-Seite – erst ein Neustart oder die nächste Synchronisierung brachte den richtigen Wert. Jetzt wird das Ziel sofort bzw. beim Öffnen von Start/Ernährung neu berechnet. Auch der Körpergewicht-Hinweis im Training zeigt das neue Gewicht
 - **Absicherung Training (A59):** Verlässt man die Training-Seite, während ein Eingabefeld dort noch aktiv ist, wird es jetzt abgeschlossen. Sonst hätte die Training-Seite nach einer Plan-Änderung (z. B. Übung aus dem Plan entfernt) beim Zurückkommen alte Felder zeigen können, deren Eingaben bei der falschen Übung gelandet wären. In Chrome passiert das nie, auf dem iPhone ist es nicht sicher ausgeschlossen. Passt ein Feld trotzdem nicht mehr zum Entwurf, wird die Seite neu gezeichnet statt mit einem Fehler stehenzubleiben

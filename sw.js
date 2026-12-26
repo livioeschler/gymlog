@@ -1,6 +1,6 @@
 // Forge (früher Gymlog) Service Worker: macht die App offline nutzbar.
 // Bei Änderungen an der App die Versionsnummer erhöhen.
-const CACHE = 'gymlog-v57';
+const CACHE = 'gymlog-v58';
 const NAV_WAIT = 3500; // ms: so lange wartet der App-Start höchstens auf das Netz, wenn eine gespeicherte Version da ist
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png', './vendor/supabase.js'];
 

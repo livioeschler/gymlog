@@ -1177,6 +1177,29 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await z.close();
   }
 
+  console.log('Laufen: Pace und letzter Lauf (2026-12-26)');
+  {
+    const z = await newPage();
+    const now = Date.now(), ago = d => new Date(now - d * 864e5).toISOString();
+    const lr = await z.evaluate(([a1, a2, a3]) => {
+      // 5 km in 29:58,5 → 5:59,7 /km (früher „5:60“); Laufband ohne Distanz (neuester); 10 km in 50 min
+      GA = [{ id: 'g3', start_time: a3, data: { type: 'treadmill_running', duration: 1800 } },
+        { id: 'g1', start_time: a1, data: { type: 'running', distance: 5000, duration: 1798.5, has_gps: false } },
+        { id: 'g2', start_time: a2, data: { type: 'running', distance: 10000, duration: 3000, has_gps: false } }];
+      rLaufen(); rStart();
+      const st = document.querySelector('#runMini').textContent, ru = document.querySelector('#runs').textContent;
+      return { p1: pace(GA[1]), p2: pace(GA[2]), p0: pace(GA[0]), avg: document.querySelector('#runs .stats div:nth-child(4) b').textContent, st, ru };
+    }, [ago(2), ago(3), ago(1)]);
+    ok(lr.p1 === '6:00 /km' && lr.p2 === '5:00 /km' && lr.p0 === '–', 'Pace rundet auf ganze Sekunden (' + lr.p1 + ')');
+    ok(!/:60\b/.test(lr.st + lr.ru), 'nirgends „:60“ in Laufen/Startseite');
+    // Ø-Pace nur aus Läufen mit Distanz: (1798,5 + 3000) s / 15 km = 5:19,9 → 5:20 (mit dem Laufband ohne km wären es 7:20)
+    ok(lr.avg === '5:20', 'Ø-Pace ohne Läufe ohne Distanz (' + lr.avg + ')');
+    ok(/30:00 min/.test(lr.st) && !/0 km/.test(lr.st) && !/–/.test(lr.st), 'Letzter Lauf ohne Distanz: Dauer statt „0 km“ (' + lr.st.replace(/\s+/g, ' ').trim() + ')');
+    const lr2 = await z.evaluate(() => { GA = GA.slice(1); rStart(); return document.querySelector('#runMini').textContent.replace(/\s+/g, ' ') });
+    ok(/5 km/.test(lr2) && /6:00 \/km/.test(lr2), 'Letzter Lauf mit Distanz wie bisher (' + lr2.trim() + ')');
+    await z.close();
+  }
+
   console.log('Alle Seiten rendern');
   for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan', 'essen', 'laufen']) {
     await t.evaluate(h => { location.hash = '#' + h }, h); await t.waitForTimeout(120);

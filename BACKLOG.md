@@ -67,6 +67,8 @@ Regeln für die täglichen Durchläufe:
 - [x] A58 (erledigt 2026-12-25) Wasserziel sofort aktualisieren, wenn Körpergewicht (Ernährungsrechner) oder Trainingstage (Plan) geändert werden – vorher zeigten Wasser-Karte und Startseite bis zum nächsten Neustart/Sync das alte Ziel.
 - [x] A59 (erledigt 2026-12-25) Absicherung Training: Beim Verlassen der Training-Seite ein dort noch aktives Eingabefeld abschließen, und ein Feld, das nicht mehr zum Entwurf passt, löst Neuzeichnen statt Absturz aus (z. B. Plan-Zeile entfernt, während das Feld den Fokus hatte – in Chrome nicht möglich, auf dem iPhone nicht sicher ausgeschlossen).
 - [ ] A60 Idee: Wasser-Push (Edge Function) rechnet das Tagesziel selbst – prüfen, ob es dieselbe Formel (35 ml/kg, +0,5 l Trainingstag, gelerntes Ziel, eigenes Ziel) nutzt wie die App. Nur beim nächsten nötigen Edge-Function-Deploy.
+- [x] A61 (erledigt 2026-12-26) Laufen: Pace auf ganze Sekunden runden (vorher z. B. „5:60 /km“ statt „6:00“, in Liste, Startseite und Ø-Pace), Ø-Pace (30 Tage) nur aus Läufen mit Distanz, „Letzter Lauf“ ohne Distanz zeigt die Dauer statt „0 km“.
+- [ ] A62 Idee: Route eines Laufs wird beim ersten Öffnen ohne Empfang als „Keine Route vorhanden“ ersetzt und erst nach Neustart der App wieder versucht. Beim Fehler (offline/Server) statt endgültigem Ersetzen beim nächsten Öffnen erneut laden – nur Logik, Text an derselben Stelle.
 - [ ] A5 Code in mehrere Dateien aufteilen (ohne Build-Schritt, ES-Module), Verhalten unverändert.
 
 ## B – braucht Go (Design)
