@@ -1200,6 +1200,36 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await z.close();
   }
 
+  console.log('Laufen: Route nach Ladefehler erneut laden (A62, 2026-12-27)');
+  {
+    const z = await newPage();
+    const r = await z.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      LP = Promise.reject(new Error('kein CDN im Test')); LP.catch(() => {});
+      let calls = 0, mode = 'fail';
+      fetchTrack = async id => { calls++; if (mode === 'fail') throw new Error('offline'); if (mode === 'none') return null; return [[47.0, 8.0], [47.01, 8.01], [47.02, 8.0]] };
+      GA = [{ id: 'r1', start_time: new Date().toISOString(), data: { type: 'running', distance: 5000, duration: 1500 } },
+        { id: 'r2', start_time: new Date(Date.now() - 864e5).toISOString(), data: { type: 'running', distance: 3000, duration: 900 } }];
+      rLaufen();
+      const d = () => document.querySelector('details.run[data-id="r1"]');
+      const toggle = async () => { d().open = false; await wait(30); d().open = true; await wait(80) };
+      d().open = true; await wait(80);
+      const t1 = d().textContent, retry1 = !!d().querySelector('p[data-retry]'), map1 = !!d().querySelector('.map');
+      mode = 'ok'; await toggle();
+      const svg = !!d().querySelector('.map svg polyline'), retry2 = !!d().querySelector('p[data-retry]'), c2 = calls;
+      await toggle(); const c3 = calls, svg3 = !!d().querySelector('.map svg polyline');
+      // Lauf ohne Route (Server antwortet ohne Track): wie bisher endgültiger Hinweis
+      mode = 'none'; const e = document.querySelector('details.run[data-id="r2"]'); e.open = true; await wait(80);
+      const none = e.textContent, noneRetry = !!e.querySelector('p[data-retry]');
+      return { t1, retry1, map1, svg, retry2, c2, c3, svg3, none, noneRetry };
+    });
+    ok(r.retry1 && !r.map1 && /nicht geladen werden/.test(r.t1) && !/Keine Route vorhanden/.test(r.t1), 'Ladefehler: Hinweis „erneut versuchen“ statt „Keine Route vorhanden“');
+    ok(r.svg && !r.retry2 && r.c2 === 2, 'Erneut aufklappen lädt die Route und zeigt sie');
+    ok(r.c3 === 2 && r.svg3, 'Geladene Route wird nicht erneut geholt');
+    ok(/Keine Route vorhanden/.test(r.none) && !r.noneRetry, 'Lauf ohne Route: Hinweis wie bisher');
+    await z.close();
+  }
+
   console.log('Alle Seiten rendern');
   for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan', 'essen', 'laufen']) {
     await t.evaluate(h => { location.hash = '#' + h }, h); await t.waitForTimeout(120);
