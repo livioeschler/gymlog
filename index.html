@@ -741,8 +741,20 @@ const paceTxt=p=>{const x=Math.round(p);return`${Math.floor(x/60)}:${String(x%60
 const pace=a=>{const p=paceSec(a);return p?`${paceTxt(p)} /km`:'–'};
 const runsSince=d=>GA.filter(a=>isRun(a)&&new Date(a.start_time)>=d);
 const typeName=t=>({running:'Laufen',trail_running:'Trail',treadmill_running:'Laufband',track_running:'Bahn',cycling:'Rad',road_biking:'Rennrad',mountain_biking:'MTB',walking:'Gehen',hiking:'Wandern',strength_training:'Kraft',swimming:'Schwimmen',lap_swimming:'Schwimmen'}[t]||String(t||'Aktivität').replace(/_/g,' '));
-async function loadGarmin(){if(!sb||!user)return;const {data,error}=await sb.from('garmin_activities').select('id,start_time,data').order('start_time',{ascending:false}).limit(300);
- if(error){gaMsg=/does not exist|relation/i.test(error.message)?'Die Tabelle für Garmin fehlt noch in Supabase (SQL-Schritt der Anleitung).':'Laden fehlgeschlagen: '+error.message;rLaufen();return}
+/* A63: Laufen-Liste laden. Ohne Empfang (Funkloch, Flugmodus, hängende Verbindung > 20 s) keine Fehlermeldung, solange gespeicherte Läufe da sind –
+   die Liste bleibt, und beim Wiederverbinden bzw. Zurückkehren in die App wird still nachgeladen. Nur das Ergebnis des neuesten Aufrufs zählt */
+let gaRetry=false,gaLoadMsg='',gaSeq=0;
+let gaFetch=null;/* nur für Tests ersetzbar; sonst Supabase-Abfrage mit 20 s Zeitlimit */
+const gaQuery=()=>gaFetch?gaFetch():timed(sb.from('garmin_activities').select('id,start_time,data').order('start_time',{ascending:false}).limit(300),20000);
+const gaNetErr=m=>(typeof navigator!=='undefined'&&navigator.onLine===false)||/fetch|network|load failed|timeout|abort/i.test(m);
+async function loadGarmin(){if((!gaFetch&&!sb)||!user)return;const seq=++gaSeq;let data=null,error=null;
+ try{const r=await gaQuery();data=r&&r.data;error=r&&r.error}catch(e){error=e||new Error('unbekannt')}
+ if(seq!==gaSeq||!user)return;
+ if(error){const m=String(error.message||error||'');
+  if(gaNetErr(m)){gaRetry=true;if(GA.length)return;gaMsg=gaLoadMsg='Läufe konnten gerade nicht geladen werden (kein Empfang?) – sie werden automatisch nachgeladen, sobald wieder Verbindung besteht.'}
+  else gaMsg=gaLoadMsg=/does not exist|relation/i.test(m)?'Die Tabelle für Garmin fehlt noch in Supabase (SQL-Schritt der Anleitung).':'Laden fehlgeschlagen: '+m;
+  rLaufen();return}
+ gaRetry=false;if(gaLoadMsg&&gaMsg===gaLoadMsg)gaMsg='';gaLoadMsg='';
  GA=data||[];try{localStorage.setItem(LG,JSON.stringify(GA))}catch(e){}rLaufen();rStart()}
 async function syncGarmin(){if(gaBusy)return;if(!sb||!user){gaMsg='Bitte zuerst anmelden.';rLaufen();return}if(!navigator.onLine){gaMsg='Offline – Synchronisierung später.';rLaufen();return}
  gaBusy=true;gaMsg='Hole Aktivitäten von Garmin …';rLaufen();let saved=0;
@@ -923,7 +935,7 @@ $('#backup').addEventListener('click',async ev=>{if(ev.target.id==='syncNow')syn
   /* A40: laufende Pause mit abmelden – Server-Eintrag löschen, solange noch angemeldet (sonst kommt später „Pause vorbei“ aufs Gerät), Mitteilung schließen */
   clearTimeout(restSyncT);R=null;try{localStorage.removeItem(LR)}catch(e){}await restSync().catch(()=>{});restSent='';rRest();restNote(false);
   await sb.auth.signOut().catch(()=>{});try{localStorage.removeItem(LS);localStorage.removeItem(LD);localStorage.removeItem(LG);localStorage.removeItem(LGT);localStorage.removeItem(LRV);localStorage.removeItem('gymlog-prog')}catch(e){}
-  PG={ex:'',m:'e',rg:'all'};pgSel=-1;GA=[];gaLast=0;setDirty(false);S=norm(null);lastSec=secSig(S);D=mkDraft('push',1);renderAll()}});
+  PG={ex:'',m:'e',rg:'all'};pgSel=-1;GA=[];gaLast=0;gaSeq++;gaRetry=false;gaMsg=gaLoadMsg='';setDirty(false);S=norm(null);lastSec=secSig(S);D=mkDraft('push',1);renderAll()}});
 const AM={login:['Anmelden','Melde dich an, um deine Trainings zu sichern und auf allen Geräten zu sehen.','Anmelden',1,1],
  signup:['Konto erstellen','Mindestens 8 Zeichen fürs Passwort. Danach bekommst du eine E-Mail zum Bestätigen.','Registrieren',1,1],
  forgot:['Passwort vergessen','Wir schicken dir einen Link, mit dem du ein neues Passwort setzen kannst.','Link senden',1,0],
@@ -951,8 +963,8 @@ function setUser(u){const was=user&&user.id;user=u||null;
  if(user){if(aMode!=='reset')$('#auth').hidden=true;if(was!==user.id){setTimeout(sync,0);setTimeout(loadGarmin,0)}}else showAuth(aMode==='signup'?'signup':'login');rAccount()}
 if(sb){sb.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY'){user=session&&session.user;setTimeout(()=>showAuth('reset'),0);return}setTimeout(()=>setUser(session&&session.user),0)})}
 else{status('Login konnte nicht geladen werden – Daten bleiben auf dem Gerät')}
-addEventListener('online',()=>sync());
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')sync()});
+addEventListener('online',()=>{sync();if(gaRetry)loadGarmin()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){sync();if(gaRetry)loadGarmin()}});
 
 /* Beim Start der App immer die Startseite – ältere Installationen haben noch #uebersicht als Start-Adresse gespeichert */
 if(location.hash==='#uebersicht'||location.hash===''){try{history.replaceState(null,'',location.pathname+location.search+'#start')}catch(e){}}

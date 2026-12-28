@@ -1230,6 +1230,49 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await z.close();
   }
 
+  console.log('Laufen: Liste ohne Empfang laden (A63, 2026-12-28)');
+  {
+    const z = await newPage();
+    const r = await z.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const msg = () => { const m = document.querySelector('#runs .msg'); return m ? m.textContent : '' };
+      const run = (id, d) => ({ id, start_time: new Date(Date.now() - d * 864e5).toISOString(), data: { type: 'running', distance: 5000, duration: 1500 } });
+      user = { id: 'u-test' };
+      let mode = 'net', calls = 0;
+      gaFetch = async () => { calls++; if (mode === 'net') throw new Error('TypeError: Failed to fetch'); if (mode === 'net2') return { data: null, error: { message: 'TypeError: Failed to fetch' } };
+        if (mode === 'perm') return { data: null, error: { message: 'permission denied for table garmin_activities' } }; return { data: [run('neu', 0), run('r1', 1)], error: null } };
+      // 1) gespeicherte Läufe + Netzfehler: still, Liste bleibt
+      GA = [run('r1', 1)]; gaMsg = ''; rLaufen(); await loadGarmin();
+      const a = { msg: msg(), n: GA.length, retry: gaRetry, list: document.querySelectorAll('#runs details.run').length };
+      // 2) wieder Empfang: online-Ereignis lädt nach
+      mode = 'ok'; dispatchEvent(new Event('online')); await wait(50);
+      const b = { n: GA.length, retry: gaRetry, calls };
+      // 3) online ohne offenen Nachlade-Wunsch: kein weiterer Abruf
+      dispatchEvent(new Event('online')); await wait(50); const c3 = calls;
+      // 4) keine gespeicherten Läufe + Netzfehler (Fehler-Objekt statt Ausnahme): Hinweis, danach automatisch weg
+      GA = []; mode = 'net2'; await loadGarmin(); const m4 = msg();
+      mode = 'ok'; document.dispatchEvent(new Event('visibilitychange')); await wait(50); const m5 = msg(), n5 = GA.length;
+      // 5) echter Serverfehler wird weiter angezeigt (auch mit Liste)
+      mode = 'perm'; await loadGarmin(); const m6 = msg(), r6 = gaRetry;
+      // 6) Meldung der Garmin-Synchronisierung wird von erfolgreichem Laden nicht gelöscht
+      mode = 'ok'; await loadGarmin(); const m7 = msg(); gaMsg = 'Hole Aktivitäten von Garmin …'; await loadGarmin(); const m8 = gaMsg;
+      // 7) langsamer älterer Abruf überschreibt neueren nicht
+      gaFetch = async () => { await wait(120); return { data: [run('alt', 5)], error: null } }; const p1 = loadGarmin();
+      gaFetch = async () => ({ data: [run('x', 0), run('y', 1), run('z', 2)], error: null }); await loadGarmin(); await p1; const n9 = GA.length;
+      gaMsg = ''; user = null; gaFetch = null; rLaufen();
+      return { a, b, c3, m4, m5, n5, m6, r6, m7, m8, n9 };
+    });
+    ok(r.a.msg === '' && r.a.n === 1 && r.a.list === 1 && r.a.retry, 'Netzfehler mit gespeicherten Läufen: keine Fehlermeldung, Liste bleibt');
+    ok(r.b.n === 2 && !r.b.retry && r.b.calls === 2, 'Wieder online: Läufe werden still nachgeladen');
+    ok(r.c3 === 2, 'Online ohne vorherigen Fehler: kein zusätzlicher Abruf');
+    ok(/automatisch nachgeladen/.test(r.m4) && !/Failed to fetch/.test(r.m4), 'Ohne gespeicherte Läufe: verständlicher Hinweis statt „Failed to fetch“ (' + r.m4 + ')');
+    ok(r.m5 === '' && r.n5 === 2, 'Zurück in die App: nachgeladen, Hinweis verschwindet');
+    ok(/Laden fehlgeschlagen: permission denied/.test(r.m6) && !r.r6, 'Serverfehler wird weiter angezeigt');
+    ok(r.m7 === '' && r.m8 === 'Hole Aktivitäten von Garmin …', 'Erfolg löscht nur die eigene Lade-Meldung');
+    ok(r.n9 === 3, 'Älterer langsamer Abruf überschreibt neueren nicht');
+    await z.close();
+  }
+
   console.log('Alle Seiten rendern');
   for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan', 'essen', 'laufen']) {
     await t.evaluate(h => { location.hash = '#' + h }, h); await t.waitForTimeout(120);

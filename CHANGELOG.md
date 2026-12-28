@@ -2,6 +2,12 @@
 
 Neueste Einträge oben. Jeder tägliche Verbesserungs-Durchlauf ergänzt hier einen Abschnitt.
 
+## 2026-12-28 – Laufen-Seite ohne Empfang: keine Fehlermeldung mehr, Läufe kommen von selbst nach
+- **Laufen-Liste (A63):** Startete man die App ohne Empfang (Gym-Keller, Flugmodus, Funkloch), stand auf der Laufen-Seite „Laden fehlgeschlagen: TypeError: Failed to fetch“ – obwohl die gespeicherten Läufe darunter ganz normal angezeigt wurden. Die Meldung blieb stehen, bis man von Hand synchronisierte, und neue Läufe kamen erst nach einem Neustart. Jetzt bleibt die Seite bei einem Verbindungsproblem still (die gespeicherte Liste reicht), und sobald wieder Empfang da ist oder man in die App zurückkehrt, werden die Läufe automatisch nachgeladen. Gibt es noch gar keine gespeicherten Läufe, steht ein verständlicher Hinweis da, der nach dem Nachladen von selbst verschwindet. Eine hängende Verbindung gilt nach 20 s als Fehler. Echte Serverfehler (z. B. fehlende Tabelle) werden wie bisher angezeigt. Gleicher grauer Text an derselben Stelle, sonst sieht alles aus wie bisher
+- **Robustheit:** Laufen zwei Abrufe gleichzeitig (z. B. App-Start und Wiederverbinden), zählt nur das Ergebnis des neuesten – ein langsamer älterer kann die Liste nicht mehr mit älterem Stand überschreiben. Abmelden verwirft einen noch laufenden Abruf
+- **Tests:** 8 neue Prüfungen, jetzt 289 insgesamt
+- Service-Worker-Cache auf gymlog-v60. Kein neues Datenformat, Edge Function unverändert
+
 ## 2026-12-27 – Lauf-Route wird nach einem Funkloch nachgeladen
 - **Route eines Laufs (A62):** Klappte man einen Lauf ohne Empfang auf (Gym-Keller, Flugmodus, schwaches Netz), stand dort „Keine Route vorhanden (z. B. Laufband)“ – obwohl die Route auf dem Server liegt. Erneutes Auf- und Zuklappen half nicht, erst ein Neuzeichnen der Laufen-Seite (z. B. Synchronisieren) oder ein Neustart. Jetzt steht bei einem Lade-Fehler „Route konnte gerade nicht geladen werden (kein Empfang?) – Lauf zu- und wieder aufklappen, um es erneut zu versuchen“, und genau das lädt die Route nach. Eine hängende Verbindung gilt nach 20 s als Fehler. Läufe, für die der Server wirklich keine Route hat (Laufband), zeigen den Hinweis wie bisher. Gleicher grauer Text an derselben Stelle, sonst sieht alles aus wie bisher
 - **Tests:** 4 neue Prüfungen, jetzt 281 insgesamt. Gegenprobe: Mit dem alten Stand schlagen 3 davon fehl
