@@ -1273,6 +1273,47 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await z.close();
   }
 
+  console.log('Laufen: Garmin-Synchronisierung ohne Empfang nachholen (A64, 2026-12-29)');
+  {
+    const z = await newPage();
+    const r = await z.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const msg = () => { const m = document.querySelector('#runs .msg'); return m ? m.textContent : '' };
+      const run = (id, d) => ({ id, start_time: new Date(Date.now() - d * 864e5).toISOString(), data: { type: 'running', distance: 5000, duration: 1500 } });
+      user = { id: 'u-test' }; GA = [run('r1', 1)]; gaMsg = ''; gaLast = 0;
+      let online = false, inv = 0, fail = null;
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => online });
+      gaInvoke = async () => { inv++; if (fail) return { data: null, error: fail }; return { data: { saved: 1, more: 0 }, error: null } };
+      gaFetch = async () => ({ data: [run('neu', 0), run('r1', 1)], error: null });
+      // 1) offline: Meldung, gemerkt, kein Aufruf
+      await syncGarmin(); const a = { m: msg(), p: gaPending, inv };
+      // 2) Zurückkehren in die App, noch offline: weiter gemerkt, kein Aufruf
+      document.dispatchEvent(new Event('visibilitychange')); await wait(50); const b = { p: gaPending, inv, m: msg() };
+      // 3) wieder online: wird nachgeholt, Meldung weg, Läufe geladen
+      online = true; dispatchEvent(new Event('online')); await wait(80);
+      const c = { p: gaPending, inv, m: msg(), n: GA.length, last: gaLast > 0 };
+      // 4) online ohne offenen Wunsch: kein weiterer Aufruf
+      dispatchEvent(new Event('online')); await wait(50); const d = inv;
+      // 5) Verbindung bricht beim Aufruf ab (Edge Function nicht erreichbar): gemerkt statt Fehlermeldung
+      fail = { name: 'FunctionsFetchError', message: 'Failed to send a request to the Edge Function', context: {} };
+      await syncGarmin(); const e = { m: msg(), p: gaPending };
+      fail = null; document.dispatchEvent(new Event('visibilitychange')); await wait(80); const f = { m: msg(), p: gaPending, inv };
+      // 6) echter Serverfehler wird weiter angezeigt und nicht automatisch wiederholt
+      fail = { name: 'FunctionsHttpError', message: 'Edge Function returned a non-2xx status code', context: { json: async () => ({ error: 'Garmin-Login fehlgeschlagen' }) } };
+      await syncGarmin(); const g = { m: msg(), p: gaPending };
+      fail = null; gaMsg = ''; gaInvoke = null; gaFetch = null; user = null; delete navigator.onLine; rLaufen();
+      return { a, b, c, d, e, f, g };
+    });
+    ok(/automatisch nachgeholt/.test(r.a.m) && r.a.p && r.a.inv === 0, 'Offline: Synchronisierung wird gemerkt, verständlicher Hinweis');
+    ok(r.b.p && r.b.inv === 0 && /automatisch nachgeholt/.test(r.b.m), 'Zurück in die App, noch offline: bleibt gemerkt, kein Aufruf');
+    ok(!r.c.p && r.c.inv === 1 && r.c.m === '' && r.c.n === 2 && r.c.last, 'Wieder online: Synchronisierung läuft von selbst, Hinweis verschwindet');
+    ok(r.d === 1, 'Online ohne offene Synchronisierung: kein zusätzlicher Aufruf');
+    ok(/automatisch nachgeholt/.test(r.e.m) && r.e.p, 'Verbindungsabbruch zur Edge Function: gemerkt statt „fehlgeschlagen“');
+    ok(r.f.m === '' && !r.f.p && r.f.inv === 3, 'Nach Verbindungsabbruch: beim Zurückkehren nachgeholt');
+    ok(/fehlgeschlagen: Garmin-Login fehlgeschlagen/.test(r.g.m) && !r.g.p, 'Serverfehler wird angezeigt und nicht endlos wiederholt');
+    await z.close();
+  }
+
   console.log('Alle Seiten rendern');
   for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan', 'essen', 'laufen']) {
     await t.evaluate(h => { location.hash = '#' + h }, h); await t.waitForTimeout(120);

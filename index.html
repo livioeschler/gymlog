@@ -756,13 +756,19 @@ async function loadGarmin(){if((!gaFetch&&!sb)||!user)return;const seq=++gaSeq;l
   rLaufen();return}
  gaRetry=false;if(gaLoadMsg&&gaMsg===gaLoadMsg)gaMsg='';gaLoadMsg='';
  GA=data||[];try{localStorage.setItem(LG,JSON.stringify(GA))}catch(e){}rLaufen();rStart()}
-async function syncGarmin(){if(gaBusy)return;if(!sb||!user){gaMsg='Bitte zuerst anmelden.';rLaufen();return}if(!navigator.onLine){gaMsg='Offline – Synchronisierung später.';rLaufen();return}
- gaBusy=true;gaMsg='Hole Aktivitäten von Garmin …';rLaufen();let saved=0;
- try{for(let k=0;k<6;k++){const {data,error}=await sb.functions.invoke('garmin-sync',{body:{}});
-   if(error){let d='';try{d=(await error.context.json()).error}catch(e){}throw new Error(d||error.message)}
+/* A64: Garmin-Synchronisierung ohne Empfang (offline oder Verbindung bricht ab) wird gemerkt und beim Wiederverbinden bzw. Zurückkehren in die App
+   automatisch nachgeholt – vorher blieb „Offline – Synchronisierung später.“ stehen, ohne dass es ein „später“ gab */
+let gaPending=false,gaInvoke=null;/* gaInvoke nur für Tests ersetzbar */
+const GA_OFF='Offline – Synchronisierung wird automatisch nachgeholt, sobald wieder Empfang da ist.';
+const gaCall=()=>gaInvoke?gaInvoke():sb.functions.invoke('garmin-sync',{body:{}});
+function gaResume(){if(gaPending&&!gaBusy&&user){gaPending=false;syncGarmin()}}
+async function syncGarmin(){if(gaBusy)return;if((!gaInvoke&&!sb)||!user){gaMsg='Bitte zuerst anmelden.';rLaufen();return}if(!navigator.onLine){gaPending=true;gaMsg=GA_OFF;rLaufen();return}
+ gaBusy=true;gaPending=false;gaMsg='Hole Aktivitäten von Garmin …';rLaufen();let saved=0;
+ try{for(let k=0;k<6;k++){const {data,error}=await gaCall();
+   if(error){let d='';try{d=(await error.context.json()).error}catch(e){}const er=new Error(d||error.message);if(d)er.srv=true;else if(/FunctionsFetchError/.test(error.name||''))er.net=true;throw er}
    saved+=data.saved||0;if(!data.more)break;gaMsg=`Lade Routen … (${data.more} offen)`;rLaufen()}
   gaLast=Date.now();try{localStorage.setItem(LGT,String(gaLast))}catch(e){}gaMsg='';await loadGarmin()}
- catch(e){gaMsg='Synchronisierung fehlgeschlagen: '+(e&&e.message||e)}finally{gaBusy=false;rLaufen()}}
+ catch(e){const m=String(e&&e.message||e);if(e&&(e.net||!e.srv&&(gaNetErr(m)||/send a request/i.test(m)))){gaPending=true;gaMsg=GA_OFF}else gaMsg='Synchronisierung fehlgeschlagen: '+m}finally{gaBusy=false;rLaufen()}}
 function rLaufen(){const now=new Date(),m0=monday(now),mo=new Date(now.getFullYear(),now.getMonth(),1),d30=new Date(Date.now()-30*864e5);
  const sum=l=>l.reduce((a,r)=>a+(+r.data.distance||0),0)/1000,r30=runsSince(d30),pAvg=(()=>{/* nur Läufe mit Distanz – ein Lauf ohne km (z. B. Laufband ohne Distanz) würde sonst nur Zeit beitragen und die Ø-Pace verfälschen */const rd=r30.filter(r=>paceSec(r)>0),km=sum(rd),s=rd.reduce((a,r)=>a+(+(r.data.moving||r.data.duration)||0),0);return km?s/km:0})();
  const list=GA.filter(a=>gaFilter==='all'||isRun(a));
@@ -963,8 +969,8 @@ function setUser(u){const was=user&&user.id;user=u||null;
  if(user){if(aMode!=='reset')$('#auth').hidden=true;if(was!==user.id){setTimeout(sync,0);setTimeout(loadGarmin,0)}}else showAuth(aMode==='signup'?'signup':'login');rAccount()}
 if(sb){sb.auth.onAuthStateChange((ev,session)=>{if(ev==='PASSWORD_RECOVERY'){user=session&&session.user;setTimeout(()=>showAuth('reset'),0);return}setTimeout(()=>setUser(session&&session.user),0)})}
 else{status('Login konnte nicht geladen werden – Daten bleiben auf dem Gerät')}
-addEventListener('online',()=>{sync();if(gaRetry)loadGarmin()});
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){sync();if(gaRetry)loadGarmin()}});
+addEventListener('online',()=>{sync();if(gaPending)gaResume();else if(gaRetry)loadGarmin()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){sync();if(gaPending)gaResume();else if(gaRetry)loadGarmin()}});
 
 /* Beim Start der App immer die Startseite – ältere Installationen haben noch #uebersicht als Start-Adresse gespeichert */
 if(location.hash==='#uebersicht'||location.hash===''){try{history.replaceState(null,'',location.pathname+location.search+'#start')}catch(e){}}
