@@ -1314,6 +1314,41 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await z.close();
   }
 
+  console.log('Laufen: hängende Garmin-Synchronisierung mit Zeitlimit (A65, 2026-12-30)');
+  {
+    const z = await newPage();
+    const r = await z.evaluate(async () => {
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const msg = () => { const m = document.querySelector('#runs .msg'); return m ? m.textContent : '' };
+      const btn = () => { const b = document.querySelector('#gaSync'); return b ? { dis: b.disabled, t: b.textContent } : null };
+      const run = (id, d) => ({ id, start_time: new Date(Date.now() - d * 864e5).toISOString(), data: { type: 'running', distance: 5000, duration: 1500 } });
+      user = { id: 'u-test' }; GA = [run('r1', 1)]; gaMsg = ''; gaLast = 0; gaPending = false;
+      Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+      let inv = 0, mode = 'hang';
+      gaTO = 150;
+      gaInvoke = () => { inv++; if (mode === 'hang') return new Promise(() => {}); if (mode === 'hang2' && inv === 3) return new Promise(() => {}); return Promise.resolve({ data: { saved: 1, more: inv === 2 && mode === 'hang2' ? 2 : 0 }, error: null }) };
+      gaFetch = async () => ({ data: [run('neu', 0), run('r1', 1)], error: null });
+      // 1) Aufruf hängt: nach Zeitlimit nicht mehr gesperrt, gemerkt, verständlicher Hinweis
+      const p1 = syncGarmin(); await wait(30); const a = { busy: gaBusy, b: btn() };
+      await p1; const b = { busy: gaBusy, p: gaPending, m: msg(), b: btn(), inv };
+      // 2) zurück in die App, Antwort kommt jetzt: nachgeholt, Hinweis weg
+      mode = 'ok'; document.dispatchEvent(new Event('visibilitychange')); await wait(80);
+      const c = { p: gaPending, m: msg(), inv, n: GA.length, last: gaLast > 0 };
+      // 3) Hänger mitten im Routen-Laden (2. Portion): ebenfalls Zeitlimit
+      mode = 'hang2'; inv = 1; await syncGarmin(); const d = { p: gaPending, m: msg(), busy: gaBusy, inv };
+      // 4) schnelle Antwort: kein Zeitlimit-Fehler, Timer räumt auf
+      mode = 'ok'; gaPending = false; gaMsg = ''; await syncGarmin(); await wait(200); const e = { m: msg(), p: gaPending };
+      gaTO = 90000; gaMsg = ''; gaInvoke = null; gaFetch = null; user = null; gaPending = false; delete navigator.onLine; rLaufen();
+      return { a, b, c, d, e };
+    });
+    ok(r.a.busy && r.a.b && r.a.b.dis, 'Während des Aufrufs: Knopf gesperrt (wie bisher)');
+    ok(!r.b.busy && r.b.p && r.b.b && !r.b.b.dis && /Keine Antwort.*automatisch nachgeholt/.test(r.b.m), 'Hängender Aufruf: nach Zeitlimit Knopf frei, gemerkt, Hinweis');
+    ok(!r.c.p && r.c.m === '' && r.c.inv === 2 && r.c.n === 2 && r.c.last, 'Nach Hänger: beim Zurückkehren nachgeholt, Läufe geladen');
+    ok(r.d.p && !r.d.busy && /automatisch nachgeholt/.test(r.d.m) && r.d.inv === 3, 'Hänger beim Routen-Laden: ebenfalls Zeitlimit und gemerkt');
+    ok(r.e.m === '' && !r.e.p, 'Schnelle Antwort: kein falscher Zeitlimit-Hinweis');
+    await z.close();
+  }
+
   console.log('Alle Seiten rendern');
   for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan', 'essen', 'laufen']) {
     await t.evaluate(h => { location.hash = '#' + h }, h); await t.waitForTimeout(120);

@@ -760,7 +760,13 @@ async function loadGarmin(){if((!gaFetch&&!sb)||!user)return;const seq=++gaSeq;l
    automatisch nachgeholt – vorher blieb „Offline – Synchronisierung später.“ stehen, ohne dass es ein „später“ gab */
 let gaPending=false,gaInvoke=null;/* gaInvoke nur für Tests ersetzbar */
 const GA_OFF='Offline – Synchronisierung wird automatisch nachgeholt, sobald wieder Empfang da ist.';
-const gaCall=()=>gaInvoke?gaInvoke():sb.functions.invoke('garmin-sync',{body:{}});
+/* A65: Ein Aufruf, auf den nie eine Antwort kommt (Funkloch mitten im Abruf), sperrte „Synchronisiere …“ bis zum Neustart. Jetzt Zeitlimit je Aufruf
+   (90 s – die Edge Function lädt Routen in Portionen), danach wie A64 nachholen. Doppelte Aufrufe sind unschädlich: die Edge Function speichert per upsert (id) */
+let gaTO=90000;/* nur für Tests änderbar */
+const GA_HANG='Keine Antwort (schwacher Empfang?) – Synchronisierung wird automatisch nachgeholt, sobald wieder Empfang da ist.';
+const gaCall=()=>{let ac=null,t;try{if(!gaInvoke&&typeof AbortController!=='undefined')ac=new AbortController()}catch(e){}
+ const call=gaInvoke?gaInvoke():sb.functions.invoke('garmin-sync',ac?{body:{},signal:ac.signal}:{body:{}});
+ return Promise.race([Promise.resolve(call),new Promise((_,rej)=>{t=setTimeout(()=>{try{ac&&ac.abort()}catch(e){}const er=new Error('timeout');er.net=er.hang=true;rej(er)},gaTO)})]).finally(()=>clearTimeout(t))};
 function gaResume(){if(gaPending&&!gaBusy&&user){gaPending=false;syncGarmin()}}
 async function syncGarmin(){if(gaBusy)return;if((!gaInvoke&&!sb)||!user){gaMsg='Bitte zuerst anmelden.';rLaufen();return}if(!navigator.onLine){gaPending=true;gaMsg=GA_OFF;rLaufen();return}
  gaBusy=true;gaPending=false;gaMsg='Hole Aktivitäten von Garmin …';rLaufen();let saved=0;
@@ -768,7 +774,7 @@ async function syncGarmin(){if(gaBusy)return;if((!gaInvoke&&!sb)||!user){gaMsg='
    if(error){let d='';try{d=(await error.context.json()).error}catch(e){}const er=new Error(d||error.message);if(d)er.srv=true;else if(/FunctionsFetchError/.test(error.name||''))er.net=true;throw er}
    saved+=data.saved||0;if(!data.more)break;gaMsg=`Lade Routen … (${data.more} offen)`;rLaufen()}
   gaLast=Date.now();try{localStorage.setItem(LGT,String(gaLast))}catch(e){}gaMsg='';await loadGarmin()}
- catch(e){const m=String(e&&e.message||e);if(e&&(e.net||!e.srv&&(gaNetErr(m)||/send a request/i.test(m)))){gaPending=true;gaMsg=GA_OFF}else gaMsg='Synchronisierung fehlgeschlagen: '+m}finally{gaBusy=false;rLaufen()}}
+ catch(e){const m=String(e&&e.message||e);if(e&&(e.net||!e.srv&&(gaNetErr(m)||/send a request/i.test(m)))){gaPending=true;gaMsg=e.hang&&navigator.onLine!==false?GA_HANG:GA_OFF}else gaMsg='Synchronisierung fehlgeschlagen: '+m}finally{gaBusy=false;rLaufen()}}
 function rLaufen(){const now=new Date(),m0=monday(now),mo=new Date(now.getFullYear(),now.getMonth(),1),d30=new Date(Date.now()-30*864e5);
  const sum=l=>l.reduce((a,r)=>a+(+r.data.distance||0),0)/1000,r30=runsSince(d30),pAvg=(()=>{/* nur Läufe mit Distanz – ein Lauf ohne km (z. B. Laufband ohne Distanz) würde sonst nur Zeit beitragen und die Ø-Pace verfälschen */const rd=r30.filter(r=>paceSec(r)>0),km=sum(rd),s=rd.reduce((a,r)=>a+(+(r.data.moving||r.data.duration)||0),0);return km?s/km:0})();
  const list=GA.filter(a=>gaFilter==='all'||isRun(a));
