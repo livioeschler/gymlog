@@ -173,6 +173,60 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     ok(await sp.evaluate(() => window.__restDel) === lo.del, 'kein verspäteter Pausen-Abgleich nach dem Abmelden');
     await ctx.close();
   }
+  console.log('Pausen-Abgleich mit dem Server (A66)');
+  {
+    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    await ctx.addInitScript(() => {
+      window.__rt = null; window.__ops = []; window.__mode = {};
+      const run = (op, row) => { const m = window.__mode[op] || 'ok'; window.__ops.push(op);
+        if (m === 'hang') return new Promise(() => {});
+        if (m === 'err') return Promise.resolve({ error: { message: 'Serverfehler' } });
+        const apply = () => { window.__rt = op === 'upsert' ? row : null; return { error: null } };
+        if (m === 'slow') return new Promise(res => setTimeout(() => res(apply()), 300));
+        return Promise.resolve(apply()) };
+      const q = (t) => { let op = null, row = null; const b = { select() { return b }, eq() { return b }, order() { return b }, limit() { return b },
+        delete() { op = 'delete'; return b }, maybeSingle() { return Promise.resolve({ data: null, error: null }) },
+        upsert(r) { if (t !== 'rest_timers') return Promise.resolve({ error: null }); op = 'upsert'; row = r; return b },
+        then(res, rej) { return (t === 'rest_timers' && op ? run(op, row) : Promise.resolve({ data: [], error: null })).then(res, rej) } }; return b };
+      window.supabase = { createClient: () => ({ from: q, functions: { invoke: () => Promise.resolve({ data: null, error: null }) },
+        auth: { onAuthStateChange(cb) { setTimeout(() => cb('SIGNED_IN', { user: { id: 'u1', email: 'test@example.com' } }), 0); return { data: { subscription: { unsubscribe() {} } } } },
+          signOut: () => Promise.resolve({}) } }) };
+    });
+    const rp = await ctx.newPage();
+    rp.on('pageerror', e => errors.push(e.message));
+    await rp.goto(url); await rp.waitForTimeout(500);
+    const W = ms => rp.waitForTimeout(ms);
+    // 1) langsamer Eintrag, danach Pause beendet: Löschen darf ihn nicht überholen
+    await rp.evaluate(async () => { REST_TO = 1000; REST_RETRY = 300; window.__mode = { upsert: 'slow' };
+      R = { end: Date.now() + 90000, total: 90, label: 'Pause · danach: Test', src: 'bank|0' }; restSync(); await new Promise(r => setTimeout(r, 50)); R = null; restSync() });
+    await W(600);
+    ok(await rp.evaluate(() => window.__rt === null && window.__ops.join() === 'upsert,delete'), 'langsamer Eintrag + Pause beendet: Server hat am Ende keine Pause (Reihenfolge bleibt)');
+    // 2) ohne Empfang gestartet: beim Wiederverbinden nachholen
+    await rp.evaluate(() => { window.__ops = []; window.__mode = {}; window.__off = true; Object.defineProperty(navigator, 'onLine', { get: () => !window.__off, configurable: true });
+      R = { end: Date.now() + 90000, total: 90, label: 'Pause · danach: Rudern', src: 'bank|0' }; restSync() });
+    await W(100);
+    ok(await rp.evaluate(() => window.__ops.length === 0), 'ohne Empfang: kein Aufruf');
+    await rp.evaluate(() => { window.__off = false; dispatchEvent(new Event('online')) }); await W(100);
+    ok(await rp.evaluate(() => window.__rt && window.__rt.label === 'Weiter: Rudern'), 'beim Wiederverbinden wird die Pause nachgemeldet (Push-Mitteilung kommt)');
+    // 3) hängender Aufruf: Zeitlimit, danach automatisch neuer Versuch
+    await rp.evaluate(() => { window.__ops = []; window.__mode = { delete: 'hang' }; R = null; restSync(); setTimeout(() => { window.__mode = {} }, 500) });
+    await W(1900);
+    ok(await rp.evaluate(() => window.__rt === null && window.__ops.filter(o => o === 'delete').length >= 2), 'hängendes Löschen: nach Zeitlimit erneut versucht, Pause auf dem Server weg');
+    // 4) Serverfehler beim Löschen wird erkannt und wiederholt
+    await rp.evaluate(() => { R = { end: Date.now() + 90000, total: 90, label: 'Pause · X', src: 'bank|0' }; return restSync() });
+    await rp.evaluate(() => { window.__ops = []; window.__mode = { delete: 'err' }; R = null; restSync(); setTimeout(() => { window.__mode = {} }, 100) });
+    await W(600);
+    ok(await rp.evaluate(() => window.__rt === null && window.__ops.length >= 2), 'Fehler beim Löschen wird erkannt und wiederholt');
+    // 5) längst abgelaufene Pause wird nicht mehr nachgemeldet
+    await rp.evaluate(() => { window.__ops = []; R = { end: Date.now() - 5 * 60000, total: 90, label: 'Pause · alt', src: 'bank|0' }; return restSync() });
+    ok(await rp.evaluate(() => window.__rt === null && !window.__ops.includes('upsert')), 'abgelaufene Pause (Handy lange offline) löst keine verspätete Mitteilung aus');
+    // 6) Abmelden während eines langsamen Eintrags: Löschen kommt trotzdem an
+    await rp.evaluate(() => { window.__ops = []; window.__mode = { upsert: 'slow' }; R = { end: Date.now() + 90000, total: 90, label: 'Pause · Y', src: 'bank|0' }; restSync() });
+    await rp.evaluate(() => { location.hash = '#verlauf' }); await W(50);
+    await rp.click('#logout'); await W(800);
+    ok(await rp.evaluate(() => window.__rt === null && window.__ops.join() === 'upsert,delete'), 'Abmelden während laufendem Abgleich: Pause auf dem Server gelöscht');
+    await ctx.close();
+  }
   console.log('Backup einspielen: auf dem Server gelöschtes Training zurückholen');
   {
     // Gerät kennt die Löschung noch nicht (anderes Gerät hat gelöscht), Server hat sie schon

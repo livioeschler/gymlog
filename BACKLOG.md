@@ -72,7 +72,8 @@ Regeln für die täglichen Durchläufe:
 - [x] A63 (erledigt 2026-12-28) Laufen-Liste ohne Empfang: Netzfehler (offline, Funkloch, >20 s) zeigt keine „Laden fehlgeschlagen: Failed to fetch“-Meldung mehr, solange gespeicherte Läufe da sind; ohne gespeicherte Läufe ein verständlicher Hinweis. Beim Wiederverbinden bzw. Zurückkehren in die App wird still nachgeladen. Echte Serverfehler werden weiter angezeigt.
 - [x] A64 (erledigt 2026-12-29) Garmin-Synchronisierung ohne Empfang (offline oder Edge Function nicht erreichbar) wird gemerkt und beim Wiederverbinden bzw. Zurückkehren in die App automatisch nachgeholt; Hinweis „… wird automatisch nachgeholt, sobald wieder Empfang da ist“ verschwindet danach. Echte Serverfehler (z. B. Garmin-Login) werden weiter angezeigt und nicht automatisch wiederholt.
 - [x] A65 (erledigt 2026-12-30) Hängt ein Aufruf der Garmin-Synchronisierung (Funkloch mitten im Abruf, Antwort kommt nie), gibt die App nach 90 s je Aufruf auf, gibt den Knopf wieder frei und holt die Synchronisierung wie bei A64 automatisch nach („Keine Antwort (schwacher Empfang?) – … automatisch nachgeholt …“). Geprüft: Die Edge Function speichert per upsert über die Aktivitäts-ID, ein doppelter Aufruf legt nichts doppelt an.
-- [ ] A66 Idee: Route eines Laufs (A62) und Laufen-Liste (A63) haben 20 s Zeitlimit, die Hauptsynchronisierung 30 s (A39) – prüfen, ob das Fortschritts-Diagramm oder andere Supabase-Aufrufe (z. B. Pausen-Timer-Eintrag für die Push-Mitteilung) ohne Zeitlimit hängen bleiben können.
+- [x] A66 (erledigt 2026-12-31) Pausen-Eintrag für die Push-Mitteilung: nacheinander, Zeitlimit 10 s, Wiederholung nach Fehler, Nachholen beim Wiederverbinden, keine verspätete Meldung abgelaufener Pausen; Erinnerungen ein-/ausschalten mit Zeitlimit. Geprüft: Fortschritts-Diagramm nutzt keine Server-Aufrufe, alle anderen Supabase-Aufrufe haben jetzt ein Zeitlimit (Login/Registrieren laufen über die Supabase-Bibliothek).
+- [ ] A67 Idee: Login/Registrieren/Passwort-Link (Supabase-Auth) haben kein eigenes Zeitlimit – bei Funkloch bleibt „Anmelden“ evtl. lange gesperrt. Prüfen, ob die Supabase-Bibliothek selbst abbricht; sonst gleiches Muster wie A65.
 - [ ] A5 Code in mehrere Dateien aufteilen (ohne Build-Schritt, ES-Module), Verhalten unverändert.
 
 ## B – braucht Go (Design)
@@ -115,6 +116,8 @@ Regeln für die täglichen Durchläufe:
 - [ ] B22 Wasser genauer anzeigen: Ein Glas (250 ml) erscheint heute als „0,3 l“, 2,75 l als „2,8 l“, und „noch 0,3 l“ statt „noch 0,25 l“. Vorschlag: Liter mit 2 Nachkommastellen („0,25 / 3,25 l“) oder kleine Mengen in ml („noch 250 ml“). Die große Zahl oben wird dadurch etwas breiter – deshalb Design.
 
 - [ ] B23 Körpergewicht direkt im Training ändern: Im vorhandenen grauen Hinweis bei Körpergewichtsübungen („Körpergewicht (80 kg) wird automatisch gerechnet“) die Zahl antippbar machen – ein kleines Eingabefeld erscheint an der Stelle, Änderung gilt sofort (auch für Wasserziel und Ernährung). Spart den Umweg über die Ernährungs-Seite, wenn man sich morgens gewogen hat.
+
+- [ ] B24 Hinweis, wenn die Pausen-Mitteilung nicht ankommen kann: Konnte die laufende Pause (z. B. ohne Empfang) nicht an den Server gemeldet werden, in der schwebenden Pausen-Leiste ein kleines graues 🔕 neben der Zeit – dann weiß man, dass man bei gesperrtem Handy nicht erinnert wird (verschwindet, sobald nachgemeldet).
 
 ## Später – niedrige Priorität (Prio 5, NICHT selbst umsetzen)
 Diese Punkte erst angehen, wenn alle A-Punkte erledigt und alle B-Vorschläge umgesetzt oder von Livio abgelehnt sind.
