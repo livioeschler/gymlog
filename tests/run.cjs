@@ -1403,6 +1403,47 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await z.close();
   }
 
+  console.log('Anmelden mit Zeitlimit, Abmelden ohne Empfang (A67, 2027-01-01)');
+  {
+    // echte Supabase-Bibliothek, Server-Aufrufe abgefangen: hängend, offline oder normal
+    const ctx = await browser.newContext({ serviceWorkers: 'block' });
+    await ctx.addInitScript({ content: fs.readFileSync(path.join(ROOT, 'vendor', 'supabase.js'), 'utf8') + ';window.supabase=supabase;' });
+    const sbMode = { token: 'ok', logout: 'ok' }, calls = [];
+    const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+    await ctx.route('https://vnshuumevvdcyukwswgd.supabase.co/**', route => {
+      const u = new URL(route.request().url()), p = u.pathname; calls.push(route.request().method() + ' ' + p + u.search);
+      const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+      if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+      if (p === '/auth/v1/token') {
+        if (sbMode.token === 'hang') return; // Antwort kommt nie
+        const exp = Math.floor(Date.now() / 1000) + 3600, jwt = b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64({ sub: 'u1', exp, role: 'authenticated', aud: 'authenticated' }) + '.x';
+        return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ access_token: jwt, token_type: 'bearer', expires_in: 3600, expires_at: exp, refresh_token: 'r1', user: { id: 'u1', email: 'a@b.de', aud: 'authenticated', role: 'authenticated' } }) });
+      }
+      if (p === '/auth/v1/logout') { if (sbMode.logout === 'hang') return; if (sbMode.logout === 'fail') return route.abort('internetdisconnected'); return route.fulfill({ status: 204, headers: cors }) }
+      return route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: '[]' });
+    });
+    const a = await ctx.newPage(); a.on('pageerror', e => errors.push(e.message));
+    await a.goto(url); await a.waitForTimeout(400);
+    const st = () => a.evaluate(() => ({ auth: !$('#auth').hidden, dis: $('#aBtn').disabled, msg: $('#aMsg').textContent, user: user && user.id, sess: Object.keys(localStorage).some(k => /^sb-.*-auth-token$/.test(k)) }));
+    const login = async () => { await a.evaluate(() => showAuth('login')); await a.fill('#aEmail', 'a@b.de'); await a.fill('#aPw', 'geheim123'); await a.click('#aBtn') };
+    const logout = () => a.evaluate(() => { location.hash = '#konto'; document.querySelector('#logout').click() });
+    await a.evaluate(() => { AUTH_TO = 600 });
+    sbMode.token = 'hang'; await login(); await a.waitForTimeout(150); const s1 = await st();
+    await a.waitForTimeout(700); const s2 = await st();
+    ok(s1.dis && !s2.dis && /Keine Antwort vom Server/.test(s2.msg) && !s2.user, 'Anmelden hängt: nach Zeitlimit Knopf frei, verständlicher Hinweis');
+    sbMode.token = 'ok'; await login(); await a.waitForTimeout(800); const s3 = await st();
+    ok(!s3.auth && s3.user === 'u1' && s3.sess, 'Erneuter Versuch mit Empfang: angemeldet');
+    sbMode.logout = 'hang'; await a.evaluate(() => { S.workouts.push({ id: 'lo1', date: '2026-12-30', type: 'push', sets: [{ ex: 'bank', w: 80, r: 8 }] }); save() }); await a.waitForTimeout(500);
+    await logout(); await a.waitForTimeout(1500); const s4 = await st();
+    ok(s4.auth && !s4.user && !s4.sess && await a.evaluate(() => S.workouts.length === 0), 'Abmelden bei hängendem Server: trotzdem abgemeldet, Anmeldung auf dem Gerät gelöscht');
+    ok(calls.includes('POST /auth/v1/logout?scope=local'), 'Abmelden nur für dieses Gerät (andere Geräte bleiben angemeldet)');
+    sbMode.logout = 'fail'; await login(); await a.waitForTimeout(800); const s5 = await st();
+    await ctx.setOffline(true); await logout(); await a.waitForTimeout(1200); const s6 = await st();
+    await ctx.setOffline(false); await a.reload(); await a.waitForTimeout(600); const s7 = await st();
+    ok(s5.user === 'u1' && s6.auth && !s6.user && !s6.sess && s7.auth && !s7.user, 'Abmelden ohne Empfang: abgemeldet, auch nach Neustart');
+    await ctx.close();
+  }
+
   console.log('Alle Seiten rendern');
   for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan', 'essen', 'laufen']) {
     await t.evaluate(h => { location.hash = '#' + h }, h); await t.waitForTimeout(120);

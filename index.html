@@ -952,7 +952,10 @@ $('#backup').addEventListener('click',async ev=>{if(ev.target.id==='syncNow')syn
   outWarn=false;clearTimeout(syncRetry);$('#bkMsg').innerHTML='';
   /* A40: laufende Pause mit abmelden – Server-Eintrag löschen, solange noch angemeldet (sonst kommt später „Pause vorbei“ aufs Gerät), Mitteilung schließen */
   clearTimeout(restSyncT);R=null;try{localStorage.removeItem(LR)}catch(e){}await restSync().catch(()=>{});clearTimeout(restRetryT);restSent='';rRest();restNote(false);
-  await sb.auth.signOut().catch(()=>{});try{localStorage.removeItem(LS);localStorage.removeItem(LD);localStorage.removeItem(LG);localStorage.removeItem(LGT);localStorage.removeItem(LRV);localStorage.removeItem('gymlog-prog')}catch(e){}
+  /* Abmelden nur auf diesem Gerät (scope local): Die Bibliothek löscht die Anmeldung zuerst auf dem Gerät und meldet es dann dem Server.
+     Vorher (global) blieb man ohne Empfang angemeldet – die Daten auf dem Gerät waren weg, der Login aber nicht – und andere Geräte wurden mit abgemeldet.
+     Hängt die Verbindung, nach AUTH_TO trotzdem weitermachen */
+  await authTimed(sb.auth.signOut({scope:'local'})).catch(()=>{});try{localStorage.removeItem(LS);localStorage.removeItem(LD);localStorage.removeItem(LG);localStorage.removeItem(LGT);localStorage.removeItem(LRV);localStorage.removeItem('gymlog-prog')}catch(e){}
   PG={ex:'',m:'e',rg:'all'};pgSel=-1;GA=[];gaLast=0;gaSeq++;gaRetry=false;gaMsg=gaLoadMsg='';setDirty(false);S=norm(null);lastSec=secSig(S);D=mkDraft('push',1);renderAll()}});
 const AM={login:['Anmelden','Melde dich an, um deine Trainings zu sichern und auf allen Geräten zu sehen.','Anmelden',1,1],
  signup:['Konto erstellen','Mindestens 8 Zeichen fürs Passwort. Danach bekommst du eine E-Mail zum Bestätigen.','Registrieren',1,1],
@@ -965,17 +968,21 @@ function showAuth(mode,msg){aMode=mode;const [t,sub,btn,em,pw]=AM[mode];$('#auth
 function aMsg(t){$('#aMsg').innerHTML=t?'<div class="msg"></div>':'';if(t)$('#aMsg').firstChild.textContent=t}
 const deErr=e=>{const m=String(e&&e.message||e);if(/invalid login/i.test(m))return'E-Mail oder Passwort stimmt nicht.';if(/not confirmed/i.test(m))return'Bitte bestätige zuerst deine E-Mail (Link im Postfach).';
  if(/already registered/i.test(m))return'Für diese E-Mail gibt es schon ein Konto – melde dich an.';if(/signups? not allowed|disabled/i.test(m))return'Registrierung ist deaktiviert.';if(/password/i.test(m)&&/(6|8|short|weak)/i.test(m))return'Das Passwort ist zu kurz oder zu schwach.';
- if(/fetch|network/i.test(m))return'Keine Verbindung – bitte später nochmal.';return'Fehler: '+m};
+ if(/^auth-timeout$/.test(m))return'Keine Antwort vom Server (schwacher Empfang?) – bitte nochmal versuchen.';if(/fetch|network/i.test(m))return'Keine Verbindung – bitte später nochmal.';return'Fehler: '+m};
+/* A67: Anmelden/Registrieren/Passwort-Link/-Ändern laufen über die Supabase-Bibliothek, die selbst kein Zeitlimit hat – bei einem Funkloch
+   bliebe der Knopf sonst für immer gesperrt. Nach AUTH_TO aufgeben; kommt die Antwort doch noch (z. B. Anmeldung klappt), übernimmt onAuthStateChange */
+let AUTH_TO=20000;
+const authTimed=p=>{let t;return Promise.race([p,new Promise((_,rej)=>{t=setTimeout(()=>rej(new Error('auth-timeout')),AUTH_TO)})]).finally(()=>clearTimeout(t))};
 $('#aSwitch').onclick=()=>showAuth(aMode==='login'?'signup':'login');$('#aForgot').onclick=()=>showAuth('forgot');
 $('#aForm').addEventListener('submit',async ev=>{ev.preventDefault();if(!sb)return;const email=$('#aEmail').value.trim(),pw=$('#aPw').value,b=$('#aBtn');
  if(AM[aMode][3]&&!/^\S+@\S+\.\S+$/.test(email)){aMsg('Bitte eine gültige E-Mail eingeben.');return}
  if(AM[aMode][4]&&aMode!=='login'&&pw.length<8){aMsg('Das Passwort braucht mindestens 8 Zeichen.');return}
  b.disabled=true;aMsg('');const back=location.origin+location.pathname;
- try{if(aMode==='login'){const {error}=await sb.auth.signInWithPassword({email,password:pw});if(error)throw error}
-  else if(aMode==='signup'){const {data,error}=await sb.auth.signUp({email,password:pw,options:{emailRedirectTo:back}});if(error)throw error;
+ try{if(aMode==='login'){const {error}=await authTimed(sb.auth.signInWithPassword({email,password:pw}));if(error)throw error}
+  else if(aMode==='signup'){const {data,error}=await authTimed(sb.auth.signUp({email,password:pw,options:{emailRedirectTo:back}}));if(error)throw error;
    if(!data.session){aMode='login';showAuth('login','Fast fertig: Öffne den Link in der E-Mail, die wir dir geschickt haben. Danach hier anmelden.')}}
-  else if(aMode==='forgot'){const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:back});if(error)throw error;showAuth('login','Link verschickt – schau in dein Postfach.')}
-  else{const {error}=await sb.auth.updateUser({password:pw});if(error)throw error;$('#auth').hidden=true;status('Passwort geändert ✓')}}
+  else if(aMode==='forgot'){const {error}=await authTimed(sb.auth.resetPasswordForEmail(email,{redirectTo:back}));if(error)throw error;showAuth('login','Link verschickt – schau in dein Postfach.')}
+  else{const {error}=await authTimed(sb.auth.updateUser({password:pw}));if(error)throw error;$('#auth').hidden=true;status('Passwort geändert ✓')}}
  catch(e){aMsg(deErr(e))}finally{b.disabled=false}});
 function setUser(u){const was=user&&user.id;user=u||null;
  if(user){if(aMode!=='reset')$('#auth').hidden=true;if(was!==user.id){setTimeout(sync,0);setTimeout(loadGarmin,0)}}else showAuth(aMode==='signup'?'signup':'login');rAccount()}
