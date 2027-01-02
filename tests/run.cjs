@@ -1444,6 +1444,36 @@ const ok = (cond, name) => { if (cond) { passes++; console.log('  ✓ ' + name) 
     await ctx.close();
   }
 
+  console.log('Tippfehler im Ernährungsrechner und beim Wasserziel (A69)');
+  {
+    const z = await newPage({ updated: 1, settings: { weight: 80, age: 25, height: 180, days: [] }, plan: clone2({ push: [['bank', 3, '6–8']], pull: [['klimm', 3, '6–10']], legs: [['squat', 3, '6–8']] }), custom: {}, mig: { klimm: 1 }, workouts: [] });
+    await z.evaluate(() => { location.hash = '#essen' }); await z.waitForTimeout(120);
+    const set = async (sel, v) => { await z.fill(sel, v); await z.press(sel, 'Tab'); await z.waitForTimeout(100) };
+    const st = () => z.evaluate(() => ({ w: S.settings.weight, a: S.settings.age, h: S.settings.height, wc: S.settings.waterCustom, msg: (document.querySelector('#calc .msg') || {}).textContent || '', wmsg: (document.querySelector('#water .msg') || {}).textContent || '', inp: document.querySelector('#f-weight').value, water: document.querySelector('#water b').textContent }));
+    await set('#f-weight', '800'); const a1 = await st();
+    ok(a1.w === 80 && /Gewicht „800“ sieht nach Tippfehler aus/.test(a1.msg) && /Es gilt weiter 80 kg/.test(a1.msg) && a1.inp === '80' && a1.water.endsWith(' / 2,8 l'), 'Gewicht 800 kg: nicht übernommen, Hinweis, Feld zeigt wieder 80 (' + a1.msg + ')');
+    await set('#f-weight', ''); const a2 = await st();
+    ok(a2.w === 80 && /Gewicht fehlt/.test(a2.msg), 'Gewicht leer: bleibt 80 statt still 75 kg');
+    await set('#f-weight', '-80'); ok((await st()).w === 80, 'negatives Gewicht nicht übernommen');
+    await set('#f-weight', '82,5'); const a3 = await st();
+    ok(a3.w === 82.5 && a3.msg === '', 'gültiges Gewicht 82,5 übernommen, Hinweis weg');
+    await set('#f-age', '250'); await set('#f-height', '18'); const a4 = await st();
+    ok(a4.a === 25 && a4.h === 180 && /Größe „18“/.test(a4.msg), 'Alter 250 / Größe 18 nicht übernommen');
+    await set('#f-height', '185'); ok((await st()).h === 185, 'gültige Größe übernommen');
+    // Körpergewichtsübung speichert weiter das gültige Gewicht
+    await z.evaluate(() => { D = mkDraft('pull'); D.ex[0].sets[0] = { w: '', r: '8' }; saveDraft(); location.hash = '#training' }); await z.waitForTimeout(120);
+    await z.evaluate(() => document.querySelector('[data-act="save"]').click()); await z.waitForTimeout(150);
+    ok(await z.evaluate(() => S.workouts.length === 1 && S.workouts[0].sets[0].w === 82.5), 'Klimmzug-Satz mit gültigem Körpergewicht gespeichert');
+    await z.evaluate(() => { location.hash = '#essen' }); await z.waitForTimeout(120);
+    await set('#wCustom', '2500'); const b1 = await st();
+    ok(!(b1.wc > 0) && /Ziel „2500 l“ sieht nach Tippfehler aus/.test(b1.wmsg) && !/2\.500|2500 l/.test(b1.water), 'Wasserziel 2500 l: nicht übernommen, Hinweis (' + b1.water + ')');
+    await set('#wCustom', '3,5'); const b2 = await st();
+    ok(b2.wc === 3.5 && b2.wmsg === '' && b2.water.endsWith(' / 3,5 l'), 'Wasserziel 3,5 l übernommen');
+    await set('#wCustom', '-2'); ok((await st()).wc === 3.5, 'negatives Wasserziel nicht übernommen');
+    await set('#wCustom', ''); ok(!((await st()).wc > 0), 'leeres Wasserziel = automatisch (wie bisher)');
+    await z.close();
+  }
+
   console.log('Alle Seiten rendern');
   for (const h of ['start', 'uebersicht', 'training', 'verlauf', 'plan', 'essen', 'laufen']) {
     await t.evaluate(h => { location.hash = '#' + h }, h); await t.waitForTimeout(120);

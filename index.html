@@ -677,11 +677,14 @@ $('#remind').addEventListener('click',async ev=>{const b=ev.target.closest('butt
 /* Ernährung */
 const MEALS=[['Frühstück','Overnight Oats mit Skyr, Whey & Beeren',620,56],['Mittag','Teriyaki-Hähnchen-Bowl',640,48],['Snack','Whey-Shake mit Milch & Banane',360,33],['Abend','Chili con carne mit Reis',620,42]];
 const ADD=[['2 Scheiben Vollkornbrot + 20 g Erdnussbutter',330,13],['500 ml Milch (3,5 %)',320,17],['30 g Nüsse',190,6],['50 g Reis (roh) extra zur Mahlzeit',175,4],['1 Banane',100,1]];
-function rFood(){const s=S.settings,bmr=10*s.weight+6.25*s.height-5*s.age+(s.sex==='m'?5:-161),tdee=bmr*s.act,kcal=Math.round((tdee+ +s.surplus)/50)*50,
+/* A69: Tippfehler im Ernährungsrechner (z. B. 800 statt 80 kg) nicht übernehmen – das Körpergewicht steckt auch in jedem gespeicherten Satz
+   einer Körpergewichtsübung (Klimmzüge, Dips), im Wasserziel und in der Wasser-Erinnerung. Vorher wurde ein leeres Feld still zu 75 kg (Standard) */
+const CLIM={age:[10,100,'Alter','Jahre'],height:[100,250,'Größe','cm'],weight:[30,300,'Gewicht','kg']};let calcMsg='';const s0=k=>num(S.settings[k])||DEF.settings[k];
+function rFood(){const cm=calcMsg;calcMsg='';const s=S.settings,bmr=10*s.weight+6.25*s.height-5*s.age+(s.sex==='m'?5:-161),tdee=bmr*s.act,kcal=Math.round((tdee+ +s.surplus)/50)*50,
  pr=Math.round(s.weight*2),fat=Math.round(s.weight*.9),carb=Math.max(0,Math.round((kcal-pr*4-fat*9)/4));
  $('#calc').innerHTML=`<h2>Dein Tagesziel</h2>
  <div class="big"><div><b>${fmt(kcal)}</b><span>kcal pro Tag</span></div><div><b>${pr} g</b><span>Eiweiß</span></div><div><b>${carb} g</b><span>Kohlenhydrate</span></div><div><b>${fat} g</b><span>Fett</span></div></div>
- <div class="row">${[['sex','Geschlecht','sel',[['m','männlich'],['w','weiblich']]],['age','Alter','n'],['height','Größe (cm)','n'],['weight','Gewicht (kg)','n']].map(([k,l,t,o])=>`<div><label for="f-${k}">${l}</label>${t==='sel'?`<select id="f-${k}" data-k="${k}">${o.map(([v,x])=>`<option value="${v}" ${s[k]===v?'selected':''}>${x}</option>`).join('')}</select>`:`<input id="f-${k}" data-k="${k}" inputmode="decimal" value="${esc(s[k])}">`}</div>`).join('')}</div>
+ <div class="row">${[['sex','Geschlecht','sel',[['m','männlich'],['w','weiblich']]],['age','Alter','n'],['height','Größe (cm)','n'],['weight','Gewicht (kg)','n']].map(([k,l,t,o])=>`<div><label for="f-${k}">${l}</label>${t==='sel'?`<select id="f-${k}" data-k="${k}">${o.map(([v,x])=>`<option value="${v}" ${s[k]===v?'selected':''}>${x}</option>`).join('')}</select>`:`<input id="f-${k}" data-k="${k}" inputmode="decimal" value="${esc(s[k])}">`}</div>`).join('')}</div>${cm?`<div class="msg">${esc(cm)}</div>`:''}
  <div class="row" style="margin-top:10px"><div><label for="f-act">Alltag</label><select id="f-act" data-k="act">${[[1.375,'Bürojob + 3× Training'],[1.5,'teils aktiv + 3× Training'],[1.65,'körperliche Arbeit + Training']].map(([v,x])=>`<option value="${v}" ${Math.abs(s.act-v)<.06?'selected':''}>${x}</option>`).join('')}</select></div><div><label for="f-sur">Überschuss</label><select id="f-sur" data-k="surplus">${[[150,'+150 kcal (sehr sauber)'],[250,'+250 kcal (empfohlen)'],[400,'+400 kcal (schneller, mehr Fett)']].map(([v,x])=>`<option value="${v}" ${+s.surplus===v?'selected':''}>${x}</option>`).join('')}</select></div></div>
  <p class="small mut">Grundumsatz nach Mifflin-St Jeor × Aktivität + leichter Überschuss; Eiweiß 2 g/kg. Richtwerte: Nimmst du über 3–4 Wochen nicht ca. 0,25–0,5 % Körpergewicht pro Woche zu, +100–150 kcal; nimmst du schneller zu, etwas runter. Wiege dich dafür morgens und schau auf den Wochenschnitt.</p>`;
  const sum=MEALS.reduce((a,m)=>[a[0]+m[2],a[1]+m[3]],[0,0]);let gap=kcal-sum[0];const sug=[];for(const a of ADD)if(gap>60){sug.push(a);gap-=a[1]}
@@ -690,7 +693,10 @@ function rFood(){const s=S.settings,bmr=10*s.weight+6.25*s.height-5*s.age+(s.sex
  <div class="meal"><b>Summe</b><span><b>${fmt(sum[0])}</b></span><span><b>${sum[1]} g</b></span></div>
  ${kcal-sum[0]>60?`<p><b>Noch ${fmt(kcal-sum[0])} kcal bis zum Ziel</b> – zum Beispiel:</p><ul>${sug.map(a=>`<li>${a[0]} <span class="mut">(≈ ${a[1]} kcal, ${a[2]} g Eiweiß)</span></li>`).join('')}</ul>`:`<p class="mut">Passt ziemlich genau zu deinem Ziel. ${sum[0]-kcal>150?'Wenn es zu viel ist: Reis-Portionen etwas kleiner machen.':''}</p>`}
  <p class="small mut">Eiweiß im Beispieltag: ${sum[1]} g von ${pr} g Ziel. Alle Nährwerte sind gerundete Richtwerte.</p>`}
-$('#calc').addEventListener('change',ev=>{const k=ev.target.dataset.k;if(!k)return;const v=ev.target.value;S.settings[k]=k==='sex'?v:num(v)||DEF.settings[k];save();rFood();
+$('#calc').addEventListener('change',ev=>{const k=ev.target.dataset.k;if(!k)return;const v=ev.target.value;
+ if(CLIM[k]){const x=num(v),[lo,hi,n,u]=CLIM[k];if(!(x>=lo&&x<=hi)){const t=String(v).trim();
+  calcMsg=`${t?`${n} „${t}“ sieht nach Tippfehler aus`:`${n} fehlt`} – bitte zwischen ${lo} und ${hi} ${u} eingeben. Es gilt weiter ${fkg(s0(k))} ${u}.`;rFood();return}}
+ S.settings[k]=k==='sex'?v:num(v)||DEF.settings[k];save();rFood();
  /* A58: Körpergewicht bestimmt auch das Wasserziel (35 ml/kg) und den Hinweis bei Körpergewichtsübungen – Wasser-Karte daneben und Startseite sofort mitziehen */
  if(k==='weight'){rWater();rStart()}});
 const REC=[['Teriyaki-Hähnchen-Bowl','4 Boxen · ≈ 640 kcal, 48 g Eiweiß pro Box',['600 g Hähnchenbrust','320 g Reis (roh)','800 g Brokkoli (TK geht)','2 EL Öl','4 EL Sojasauce, 1 EL Honig','2 Knoblauchzehen, 1 Stück Ingwer, Sesam'],['Reis kochen.','Hähnchen würfeln und in Öl 6–8 Min. scharf anbraten.','Sojasauce, Honig, Knoblauch und Ingwer dazu, 2 Min. einkochen.','Brokkoli 5 Min. dämpfen, alles auf 4 Boxen verteilen, Sesam drüber.'],'Kühlschrank 3 Tage – Box 4 einfrieren.','Mittag/Abend'],
@@ -853,7 +859,8 @@ function waterLearned(ds){const b=waterBase(ds),d0=parse(ds);let ema=b,n=0;
  return{base:b,goal:Math.min(W_MAX,Math.max(b,r250(ema))),n}}
 function waterGoal(ds){const s=S.settings;if(num(s.waterCustom)>0)return Math.round(num(s.waterCustom)*1000);
  return s.waterAdapt===false?waterBase(ds):waterLearned(ds).goal}
-function rWater(){S.water=S.water||{};const t=iso(new Date()),ml=S.water[t]||0,g=waterGoal(t),p=Math.min(1,ml/g),custom=num(S.settings.waterCustom)>0,wb=waterBase(t),train=!custom&&wb>r250(num(S.settings.weight)*35),learned=!custom&&S.settings.waterAdapt!==false&&g>wb;
+let waterMsg='';
+function rWater(){const wm=waterMsg;waterMsg='';S.water=S.water||{};const t=iso(new Date()),ml=S.water[t]||0,g=waterGoal(t),p=Math.min(1,ml/g),custom=num(S.settings.waterCustom)>0,wb=waterBase(t),train=!custom&&wb>r250(num(S.settings.weight)*35),learned=!custom&&S.settings.waterAdapt!==false&&g>wb;
  const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()-6+i);const k=iso(d);return[d,S.water[k]||0,waterGoal(k)]});
  const lvl=Math.round(148-p*136);
  $('#water').innerHTML=`<h2>Wasser heute</h2>
@@ -865,12 +872,14 @@ function rWater(){S.water=S.water||{};const t=iso(new Date()),ml=S.water[t]||0,g
    <p class="small mut" style="margin:6px 0 0">${ml>=g?'Ziel erreicht – stark!':`Noch ${lit(g-ml)} l`}${train?' · Trainingstag: +0,5 l':''}${learned?` · an deine letzten Tage angepasst (Grundwert ${lit(wb)} l)`:''}</p></div></div>
  <div class="row" style="margin-top:14px"><button class="pri" data-w="250">+ Glas 250 ml</button><button data-w="500">+ Flasche 500 ml</button><button class="ghost" data-w="-250" style="flex:0 1 auto" aria-label="250 ml abziehen">− 250</button></div>
  <div style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:16px;align-items:end;height:76px">${days.map(([d,v,gg])=>`<div title="${dShort(d)}: ${lit(v)} l" style="display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center"><i style="display:block;height:${Math.max(3,Math.min(1,v/gg)*56)}px;border-radius:4px;background:${v>=gg?'var(--blue)':'color-mix(in srgb,var(--blue) 40%,transparent)'}"></i><span class="small mut">${d.toLocaleDateString('de-DE',{weekday:'short'}).slice(0,2)}</span></div>`).join('')}</div>
- <div class="row" style="margin-top:12px"><div><label for="wCustom">Eigenes Ziel in Litern (leer = automatisch)</label><input id="wCustom" inputmode="decimal" value="${num(S.settings.waterCustom)>0?esc(fmt(S.settings.waterCustom)):''}" placeholder="${lit(waterGoal(t))}"></div></div>
+ <div class="row" style="margin-top:12px"><div><label for="wCustom">Eigenes Ziel in Litern (leer = automatisch)</label><input id="wCustom" inputmode="decimal" value="${num(S.settings.waterCustom)>0?esc(fmt(S.settings.waterCustom)):''}" placeholder="${lit(waterGoal(t))}"></div></div>${wm?`<div class="msg">${esc(wm)}</div>`:''}
  <label class="sw" style="margin-top:12px"><input type="checkbox" id="wAdapt" ${S.settings.waterAdapt!==false?'checked':''}><span><b>Ziel lernt mit</b><br><span class="small mut">Trinkst du regelmäßig mehr, steigt das Ziel langsam mit (Durchschnitt der letzten 14 Tage, max. 5 l). Trinkst du wieder weniger, sinkt es zurück – nie unter den Grundwert.</span></span></label>
  <p class="small mut">Grundwert: 35 ml pro kg Körpergewicht, an Trainingstagen +0,5 l. Ein eigenes Ziel oben ersetzt die automatische Berechnung.</p>
  <p class="small mut">Wasser-Erinnerung: <b>${rem().water.on?'an':'aus'}</b> – einstellen unter <a href="#plan">Plan &amp; Erinnerung</a>.</p>`}
 $('#water').addEventListener('click',ev=>{const b=ev.target.closest('[data-w]');if(!b)return;addWater(+b.dataset.w)});
-$('#water').addEventListener('change',ev=>{if(ev.target.id==='wAdapt'){S.settings.waterAdapt=ev.target.checked;save();rWater();return}if(ev.target.id!=='wCustom')return;S.settings.waterCustom=num(ev.target.value)||0;save();rWater()});
+$('#water').addEventListener('change',ev=>{if(ev.target.id==='wAdapt'){S.settings.waterAdapt=ev.target.checked;save();rWater();return}if(ev.target.id!=='wCustom')return;/* A69: eigenes Ziel in Litern – Tippfehler wie „2500“ (ml gemeint) oder „30“ nicht übernehmen (sonst Ziel 2.500 l, auch in der Wasser-Erinnerung) */
+ const t=String(ev.target.value).trim(),x=num(t);if(t&&x!==0&&!(x>=.5&&x<=10)){waterMsg=`Ziel „${t} l“ sieht nach Tippfehler aus – bitte das Ziel in Litern zwischen 0,5 und 10 eingeben (z. B. 3 oder 3,5), leer lassen für automatisch.`;rWater();return}
+ S.settings.waterCustom=x>0?x:0;save();rWater()});
 /* Push-Erinnerungen */
 const pushOK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const u8=b=>{const p='='.repeat((4-b.length%4)%4),r=atob((b+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
